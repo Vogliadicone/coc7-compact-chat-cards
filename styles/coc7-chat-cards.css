@@ -1,0 +1,1246 @@
+/* ==========================================================
+   CoC7 roll dialog tweaks
+   (works together with the JavaScript for click + button text)
+   ========================================================== */
+
+/* --- 1. Less whitespace left of the controls --- */
+.dialog-form:has(.bonus-penalty-selector) .form-group > label.flex-single {
+  flex: 0 0 8em;
+}
+.dialog-form:has(.bonus-penalty-selector) .form-group > .form-value {
+  flex: 1 1 auto;
+}
+
+/* --- 2. Bonus/penalty box: pointer cursor on the clickable area --- */
+.bonus-penalty-box {
+  cursor: pointer;
+  --thumb: -32px;   /* fine-tune: negative = wider slider, positive = shorter slider */
+}
+
+/* --- 3. Five equal label columns, dice and numbers centered in them --- */
+.bonus-penalty-box .bonus-penalty-labels span {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  text-align: center;
+}
+
+/* --- 4. Slider: its 5 stops sit under the column centers --- */
+.bonus-penalty-box input[type="range"] {
+  display: block;
+  box-sizing: content-box;
+  width: calc(80% - var(--thumb));
+  margin-left: calc(10% + var(--thumb) / 2);
+  margin-right: 0;
+  cursor: default;
+}
+
+/* --- 5. Roll button: centered content --- */
+.dialog-form .form-footer button[data-action="ok"] {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4em;
+}
+
+/* Bigger "Roll" label without growing the button */
+.dialog-form .form-footer button[data-action="ok"] > span:first-child {
+  font-size: 1.4em;
+  line-height: 1;
+  font-weight: 600;
+}
+
+/* --- 6. Narrower roll dialog --- */
+.application:has(.bonus-penalty-selector) {
+  width: 560px !important;
+  min-width: 0 !important;
+}
+
+
+/* ==========================================================
+   Chat cards in Delta Green style
+   (needs the script: it sets --cc-img, --cc-color, --cc-player)
+   ========================================================== */
+
+/* --- Card frame: neutral thin outline --- */
+.chat-message.cc-card {
+  --cc-color: #888;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+}
+
+/* --- Header: avatar | actor + player name | time + delete --- */
+.chat-message.cc-card .message-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  margin: 0;
+  padding: 3px 8px;
+  min-height: 40px;
+  background: var(--cc-color);
+  color: #fff;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+}
+
+.chat-message.cc-card .message-header::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  background: var(--cc-img, none) center / cover no-repeat;
+  background-color: rgba(0, 0, 0, 0.25);
+}
+.chat-message.cc-card:not(.cc-has-img) .message-header::before {
+  display: none;
+}
+
+.chat-message.cc-card .message-sender {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  margin: 0;
+  font-size: var(--font-size-16, 1rem);
+  line-height: 1.1;
+  color: inherit;
+}
+.chat-message.cc-card .message-sender::after {
+  content: var(--cc-player, "");
+  display: block;
+  font-size: 0.75em;
+  font-weight: normal;
+  opacity: 0.9;
+  line-height: 1.15;
+}
+
+.chat-message.cc-card .message-metadata {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: start;
+  justify-self: end;
+  margin: 0;
+  color: inherit;
+  font-size: 0.8em;
+}
+
+/* Light player colors: dark header text instead of white */
+.chat-message.cc-card.cc-light-header .message-header {
+  color: #111;
+  text-shadow: none;
+  border-bottom-color: rgba(0, 0, 0, 0.3);
+}
+.chat-message.cc-card.cc-light-header .message-header::before {
+  border-color: rgba(0, 0, 0, 0.5);
+}
+
+/* --- Content area --- */
+.chat-message.cc-card .message-content {
+  padding: 4px 8px 10px !important;
+  font-size: var(--font-size-14, 0.9rem);
+  line-height: 1.25;
+}
+.chat-message.cc-card .message-content > * {
+  margin-top: 2px;
+  margin-bottom: 2px;
+}
+
+/* --- Skill line --- */
+.chat-message.cc-card .flavor-text {
+  display: block !important;
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+  color: inherit;
+  text-shadow: none;
+}
+.chat-message.cc-card .flavor-text .cc-skill {
+  display: block;
+  font-size: 1.1em;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.chat-message.cc-card .flavor-text .cc-name {
+  font-weight: 800;
+}
+.chat-message.cc-card .flavor-text .cc-pct {
+  font-weight: 400;
+}
+
+/* Difficulty: light, small caps */
+.chat-message.cc-card .flavor-text .cc-diff {
+  display: block;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  font-size: 0.9em;
+  opacity: 0.7;
+  line-height: 1.2;
+}
+
+/* --- "Close card" button: no bluish strip around it --- */
+.chat-message.cc-card .keeper-only-block {
+  background: transparent;
+  padding: 0;
+  margin-bottom: 0 !important;
+}
+
+/* ==========================================================
+   Result label (colored) + dice number (neutral), same look
+   ========================================================== */
+
+/* Both boxes: same height, font size and weight */
+.chat-message.cc-card .dice-formula,
+.chat-message.cc-card .dice-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 2px 0;
+  padding: 0 8px;
+  height: 1.7rem;
+  min-height: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 5px;
+}
+
+/* Dice number: uncolored */
+.chat-message.cc-card .dice-total {
+  background: rgba(0, 0, 0, 0.07) !important;
+  color: #222 !important;
+}
+
+/* Result label: colored by result type
+   (type is read from the number's class) */
+.chat-message.cc-card .dice-result:has(.dice-total[class*="critical"]) .dice-formula {
+  background: #b9f5a6 !important; color: #2a5a0c !important;
+}
+.chat-message.cc-card .dice-result:has(.dice-total[class*="extreme"]) .dice-formula {
+  background: #d9f9a5 !important; color: #2a5a0c !important;
+}
+.chat-message.cc-card .dice-result:has(.dice-total[class*="hard"]) .dice-formula {
+  background: #ffffaa !important; color: #5c4a00 !important;
+}
+.chat-message.cc-card .dice-result:has(.dice-total[class*="regular"]) .dice-formula {
+  background: #f2d3a0 !important; color: #2a5a0c !important;   /* same as .cc-res-regular */
+}
+.chat-message.cc-card .dice-result:has(.dice-total[class*="failure"]) .dice-formula {
+  background: #f3c9bd !important; color: #a02a10 !important;
+}
+.chat-message.cc-card .dice-result:has(.dice-total[class*="fumble"]) .dice-formula {
+  background: #e8a4a4 !important; color: #7a0f0f !important;
+}
+
+
+/* ==========================================================
+   Opposed roll card (needs cc-opposed from the script)
+   ========================================================== */
+
+.chat-message.cc-opposed .message-content { padding: 6px 8px 8px !important; }
+
+/* Header: no avatar, so no avatar column */
+.chat-message.cc-opposed .message-header {
+  grid-template-columns: 1fr auto;
+  column-gap: 0;
+}
+.chat-message.cc-opposed .message-sender {
+  grid-column: 1;
+}
+.chat-message.cc-opposed .message-metadata {
+  grid-column: 2;
+}
+
+/* No bluish strips around button rows */
+.chat-message.cc-opposed .coc7-card-buttons {
+  background: transparent;
+  padding: 0;
+}
+
+/* Keeper's toggle ("Opposed check" / "Attack Maneuver"): compact */
+.chat-message.cc-opposed .keeper-only-block button[data-set="isCombat"] {
+  height: 1.5rem;
+  line-height: 1;
+  padding: 0 8px;
+  margin: 0;
+  font-size: 0.85em;
+}
+
+/* Attacker / defender rows; winner gets a green outline and light tint */
+.chat-message.cc-opposed .coc7-group-actor-roll {
+  gap: 6px;
+  margin: 4px 0;
+  padding: 3px;                       /* 3px + 2px border keeps the old inner spacing */
+  border: 2px solid transparent;      /* same width for both rows, so nothing jumps */
+  border-radius: 6px;
+}
+.chat-message.cc-opposed .coc7-group-actor-roll.won {
+  border-color: #5b9a2b !important;
+  background: rgba(120, 190, 70, 0.12);
+}
+
+/* Portraits: always round */
+.chat-message.cc-opposed .actor-portrait {
+  flex: 0 0 44px;
+  align-items: center;
+  gap: 4px;
+}
+.chat-message.cc-opposed .actor-portrait .portrait {
+  flex: none !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px;
+  min-height: 40px;
+  max-width: none;
+  aspect-ratio: 1 / 1;
+  object-fit: cover !important;
+  object-position: center top;
+  border-radius: 50% !important;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.15);
+}
+
+/* Actor name above the tags: plain text, no box */
+.chat-message.cc-opposed .cc-actor-name {
+  margin: 0 0 2px;
+  font-size: 0.95em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Tags: small caps like .cc-diff */
+.chat-message.cc-opposed .coc7-tags { gap: 3px; }
+.chat-message.cc-opposed .coc7-tags .tag {
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  font-size: 0.9em;
+  line-height: 1.2;
+  padding: 0 5px;
+}
+
+/* Result label + number: same compact boxes as the skill cards.
+   Colors come from the :has() rules above. */
+.chat-message.cc-opposed .coc7-group-actor-roll :is(.dice-formula, .dice-total) {
+  height: 1.7rem !important;
+  min-height: 0 !important;
+  margin: 2px 0 !important;
+  padding: 0 8px !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+
+/* The winner's outline is enough: the individual results of both actors stay neutral */
+.chat-message.cc-opposed .coc7-group-actor-roll .dice-roll .dice-result:has(.dice-total) .dice-formula {
+  background: rgba(0, 0, 0, 0.07) !important;
+  color: #222 !important;
+}
+
+/* Outcome line: same height as the result boxes */
+.chat-message.cc-opposed .coc7-card-result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: auto !important;
+  min-height: 1.7rem;
+  margin: 4px 0 !important;
+  padding: 2px 8px !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  text-align: center;
+  color: #222;
+  background: rgba(0, 0, 0, 0.07);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 5px;
+}
+
+/* Close button: quieter (opposed and combined cards, see also the combined section) */
+.chat-message:is(.cc-opposed, .cc-combined) .keeper-only-block button[data-set="cardOpen"] {
+  height: 1.4rem;
+  line-height: 1;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+/* Pre-roll state: no bluish strips behind the "-" rows and the remove icon */
+.chat-message.cc-opposed :is(.owner-and-keeper-block, .keeper-only-block, .item-controls) {
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+/* The "-" placeholder: same compact box as the dice number */
+.chat-message.cc-opposed .coc7-faux-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 1.7rem !important;
+  min-height: 0 !important;
+  margin: 2px 0 !important;
+  padding: 0 8px !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  color: #222 !important;
+  background: rgba(0, 0, 0, 0.07) !important;
+  border: 1px solid rgba(0, 0, 0, 0.35) !important;
+  border-radius: 5px !important;
+}
+
+/* Remove (minus) icon: vertically centered next to the tags, no box */
+.chat-message.cc-opposed .roll-header { align-items: center; }
+.chat-message.cc-opposed .item-controls .item-control { margin: 0; }
+
+/* Card-level tag row (e.g. "Tie"): full-width banner like the outcome line */
+.chat-message.cc-opposed .message-content > .coc7-tags:has(.tag) {
+  display: flex;
+  margin: 4px 0;
+}
+.chat-message.cc-opposed .message-content > .coc7-tags .tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  min-height: 1.7rem;
+  margin: 0;
+  padding: 2px 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant: normal;
+  letter-spacing: normal;
+  line-height: 1.2;
+  text-align: center;
+  color: #222;
+  background: rgba(0, 0, 0, 0.07);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 5px;
+}
+
+/* ==========================================================
+   Combat cards: result as colored label + neutral number
+   (needs cc-result / cc-res-* from the script)
+   ========================================================== */
+
+.chat-message.cc-card .cc-result {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 2px 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-transform: none !important;
+}
+
+.chat-message.cc-card .cc-res-label,
+.chat-message.cc-card .cc-res-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  margin: 2px 0;
+  padding: 0 8px;
+  height: 1.7rem;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 5px;
+}
+
+.chat-message.cc-card .cc-res-num {
+  background: rgba(0, 0, 0, 0.07);
+  color: #222;
+}
+
+.chat-message.cc-card .cc-res-critical { background: #b9f5a6; color: #2a5a0c; }
+.chat-message.cc-card .cc-res-extreme  { background: #d9f9a5; color: #2a5a0c; }
+.chat-message.cc-card .cc-res-hard     { background: #ffffaa; color: #5c4a00; }
+.chat-message.cc-card .cc-res-regular  { background: #f2d3a0; color: #2a5a0c; }
+.chat-message.cc-card .cc-res-failure  { background: #f3c9bd; color: #a02a10; }
+.chat-message.cc-card .cc-res-fumble   { background: #e8a4a4; color: #7a0f0f; }
+
+/* Combat cards: hide the attacker portrait that duplicates the header */
+.chat-message.cc-card .cc-dup-portrait {
+  display: none !important;
+}
+
+/* ==========================================================
+   Combat cards: header rows (target, weapon), buttons
+   (needs cc-row*, cc-hide, cc-act-btn, cc-auto-btn, cc-roll-btn from the script)
+   ========================================================== */
+
+.chat-message.cc-card .cc-hide { display: none !important; }
+
+.chat-message.cc-card .cc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0;
+}
+
+/* Target: portrait + bold name, like the skill name on skill cards */
+.chat-message.cc-card .cc-row-target img {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+}
+.chat-message.cc-card .cc-row-target .cc-row-text {
+  font-size: 1.1em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Weapon: small, muted small caps, like the "regular difficulty" line */
+.chat-message.cc-card .cc-row-weapon { margin-top: 0; }
+.chat-message.cc-card .cc-row-weapon img {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 22px;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+}
+.chat-message.cc-card .cc-row-weapon img[src$=".svg"] {
+  filter: brightness(0) opacity(0.6);
+}
+.chat-message.cc-card .cc-row-weapon .cc-row-text {
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  font-size: 0.9em;
+  font-weight: 400;
+  opacity: 0.7;
+  line-height: 1.2;
+}
+
+/* "Automatic Success": same size as Outnumbered / Surprised */
+.chat-message.cc-card .cc-auto-btn {
+  height: 1.35rem !important;
+  min-height: 0 !important;
+  margin: 2px 0 !important;
+  padding: 0 8px !important;
+  font-size: inherit !important;
+  line-height: 1 !important;
+}
+
+/* Attack button: neutral, same compact box as the result boxes */
+.chat-message.cc-card .cc-roll-btn {
+  height: 1.7rem !important;
+  min-height: 0 !important;
+  margin: 2px 0 !important;
+  padding: 0 8px !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+
+/* No bluish strip behind the action buttons */
+.chat-message.cc-card .cc-btn-strip {
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+/* Weapon row: name first, icon after it */
+.chat-message.cc-card .cc-row-weapon {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+.chat-message.cc-card :is(div, section):has(> button) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Damage card: neutral armor input instead of the dark field */
+.chat-message.cc-card .message-content input:is([type="number"], [type="text"]) {
+  background: rgba(0, 0, 0, 0.07) !important;
+  color: #222 !important;
+  border: 1px solid rgba(0, 0, 0, 0.35) !important;
+  border-radius: 5px;
+  height: 1.5rem;
+  box-shadow: none !important;
+  appearance: none;
+}
+
+/* "Inflict pain": neutral, full size; slightly darker on hover instead of the system color */
+.chat-message.cc-card .cc-inflict {
+  background: rgba(0, 0, 0, 0.07) !important;
+  color: #222 !important;
+  border: 1px solid rgba(0, 0, 0, 0.35) !important;
+  border-radius: 5px;
+}
+.chat-message.cc-card .cc-inflict:hover {
+  background: rgba(0, 0, 0, 0.16) !important;
+}
+
+/* "Inflict pain" without a target: visibly inactive (the script blocks the click) */
+.chat-message.cc-card .cc-inflict.cc-no-target,
+.chat-message.cc-card .cc-inflict.cc-no-target:hover,
+.chat-message.cc-card .cc-inflict.cc-no-target:focus {
+  background: rgba(0, 0, 0, 0.03) !important;
+  color: rgba(0, 0, 0, 0.4) !important;
+  border-style: dashed !important;
+  box-shadow: none !important;
+  outline: none !important;
+  cursor: not-allowed;
+}
+
+
+/* ==========================================================
+   Attack card: weapon header, dice box, roll button
+   (needs cc-att-*, cc-dice-* from the script)
+   ========================================================== */
+
+/* Row 1: weapon icon | name + % / skill, left aligned */
+.chat-message.cc-card .cc-att-weapon { gap: 8px; }
+.chat-message.cc-card .cc-att-icon {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 30px;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+}
+.chat-message.cc-card .cc-att-icon[src$=".svg"] { filter: brightness(0) opacity(0.6); }
+.chat-message.cc-card .cc-att-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-width: 0;
+}
+.chat-message.cc-card .cc-att-line1 { font-size: 1.1em; line-height: 1.2; }
+.chat-message.cc-card .cc-att-name  { font-weight: 800; }
+.chat-message.cc-card .cc-att-pct   { font-weight: 400; }
+.chat-message.cc-card .cc-att-skill {
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  font-size: 0.9em;
+  opacity: 0.7;
+  line-height: 1.2;
+}
+
+/* Row 2: target, right aligned */
+.chat-message.cc-card .cc-att-target { justify-content: flex-end; margin-top: 2px; }
+.chat-message.cc-card .cc-att-targettext { font-size: 1em; font-weight: 700; }
+.chat-message.cc-card .cc-att-portrait {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.6);
+}
+
+/* No divider lines around the header block of combat cards */
+.chat-message.cc-card:has(.coc7-chat-header[data-cc-rows]) hr {
+  display: none !important;
+}
+.chat-message.cc-card .coc7-chat-header[data-cc-rows] {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Dice box (same idea as the roll dialog) */
+.chat-message.cc-card .cc-dice-box {
+  position: relative;
+  box-sizing: border-box;
+  margin: 4px 0;
+  padding: 4px 0 6px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 5px;
+  cursor: pointer;
+  background: linear-gradient(90deg,
+    rgba(176, 86, 64, 0.55) 0%, rgba(176, 86, 64, 0.12) 32%,
+    rgba(0, 0, 0, 0.04) 50%,
+    rgba(120, 190, 70, 0.15) 68%, rgba(120, 190, 70, 0.55) 100%);
+}
+.chat-message.cc-card .cc-dice-row { display: flex; }
+.chat-message.cc-card .cc-dice-col {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  opacity: 0.8;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.chat-message.cc-card .cc-dice-col.cc-on { opacity: 1; }
+.chat-message.cc-card .cc-dice { display: flex; gap: 2px; font-size: 0.95em; line-height: 1.1; }
+.chat-message.cc-card .cc-dice-num { font-weight: 700; line-height: 1.2; color: #222; }
+
+.chat-message.cc-card .cc-dice-col[data-v="-2"] .cc-dice { color: #8a2a14; }
+.chat-message.cc-card .cc-dice-col[data-v="-1"] .cc-dice { color: #d9502a; }
+.chat-message.cc-card .cc-dice-col[data-v="0"]  .cc-dice { color: #888; }
+.chat-message.cc-card .cc-dice-col[data-v="1"]  .cc-dice { color: #5a9a2b; }
+.chat-message.cc-card .cc-dice-col[data-v="2"]  .cc-dice { color: #3d6b14; }
+
+/* Selected column: stronger number (no box) */
+.chat-message.cc-card .cc-dice-col.cc-on .cc-dice-num {
+  font-size: 1.1em;
+  font-weight: 800;
+}
+
+/* Hover (must come before .cc-dim so dimmed columns stay dim) */
+.chat-message.cc-card .cc-dice-col:hover {
+  opacity: 1;
+}
+/* Not reachable while Outnumbered / Surprised are on */
+.chat-message.cc-card .cc-dice-col.cc-dim {
+  opacity: 0.35;
+}
+
+/* Own track + thumb: stops sit exactly under the column centers */
+.chat-message.cc-card .cc-dice-track {
+  position: relative;
+  height: 5px;
+  margin: 14px 10% 10px;
+  border-radius: 3px;
+  background: #444;
+}
+.chat-message.cc-card .cc-dice-thumb {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  background: #222;
+  border: 2px solid #888;
+  border-radius: 5px;
+}
+/* Thumb outline in the color of the dice of its value */
+.chat-message.cc-card .cc-dice-thumb[data-v="-2"] { border-color: #8a2a14; }
+.chat-message.cc-card .cc-dice-thumb[data-v="-1"] { border-color: #d9502a; }
+.chat-message.cc-card .cc-dice-thumb[data-v="0"]  { border-color: #888; }
+.chat-message.cc-card .cc-dice-thumb[data-v="1"]  { border-color: #5a9a2b; }
+.chat-message.cc-card .cc-dice-thumb[data-v="2"]  { border-color: #3d6b14; }
+
+/* Native slider stays in the DOM (the system needs its events), but hidden */
+.chat-message.cc-card .cc-dice-box input[type="range"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Attack roll button: label + dice, centered */
+.chat-message.cc-card .cc-att-roll {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4em;
+}
+.chat-message.cc-card .cc-att-roll > span:first-child {
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.chat-message.cc-card .cc-btn-dice {
+  display: inline-flex;
+  gap: 0.15em;
+}
+
+/* Outnumbered / Surprised: full width, 50/50, flush with the other boxes */
+.chat-message.cc-card .cc-pool-strip {
+  display: flex !important;
+  gap: 6px;
+  width: auto !important;
+  box-sizing: border-box;
+  margin: 2px -2px !important;
+  padding: 0 !important;
+}
+.chat-message.cc-card .cc-pool-strip > * {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0 !important;
+}
+.chat-message.cc-card .cc-pool-strip button {
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Active toggle buttons (Outnumbered, Surprised, Dodging, Critical, Any/All, ...): green + check mark */
+.chat-message.cc-card button.cc-pool-on {
+  background: #d9f9a5 !important;          /* same green as "extreme success" */
+  border-color: #5b9a2b !important;
+  color: #2a5a0c !important;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px #5b9a2b !important;
+}
+.chat-message.cc-card button.cc-pool-on::before {
+  content: "✓";
+  margin-right: 0.4em;
+}
+
+/* Wrappers around full-width buttons: no padding, margin or background */
+.chat-message.cc-card .cc-flush {
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* "Spend 10 luck …": same width and spacing as the result boxes */
+.chat-message.cc-card .cc-wide-btn {
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 1.7rem;
+  margin: 2px 0 !important;
+  padding: 2px 8px !important;
+  line-height: 1.2 !important;
+}
+
+.chat-message.cc-card .cc-contents { display: contents !important; }
+
+.chat-message.cc-card .cc-btn-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 6px !important;
+  width: auto !important;
+  box-sizing: border-box;
+  margin: 2px 0;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.chat-message.cc-card .cc-btn-grid > * {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  min-width: 0;
+}
+.chat-message.cc-card .cc-btn-grid button {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  justify-self: stretch;
+}
+
+/* Armor row now sits in the header, right aligned under the target */
+.chat-message.cc-card .cc-armor-row {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 4px 0 2px !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+
+/* ==========================================================
+   Combined roll card
+   (needs cc-combined from the script; header, title, Any/All
+   buttons and Roll button are done by the script + the rules above)
+   ========================================================== */
+
+/* Token and actor name are in the header: no portrait in the body */
+.chat-message.cc-combined .actor-portrait { display: none !important; }
+
+/* One actor, several rolls: no row frame, no divider lines */
+.chat-message.cc-combined .coc7-group-actor-roll {
+  gap: 0;
+  margin: 4px 0;
+  padding: 0;
+  border: 0 !important;
+  background: transparent !important;
+}
+.chat-message.cc-combined .roll-details { flex: 1 1 auto; }
+.chat-message.cc-combined :is(.roll-header, .roll-details > *) {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.chat-message.cc-combined .roll-details > .roll-header:not(:first-child) { margin-top: 8px; }
+
+/* No bluish strips behind buttons and the remove icon */
+.chat-message.cc-combined :is(.owner-and-keeper-block, .other-players-only-block, .keeper-only-block, .item-controls) {
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Tags (DEX, difficulty): small caps like the other cards */
+.chat-message.cc-combined .coc7-tags { gap: 3px; }
+.chat-message.cc-combined .coc7-tags .tag {
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  font-size: 0.9em;
+  line-height: 1.2;
+  padding: 0 5px;
+}
+
+/* Result label + number per roll: same compact boxes as the skill cards */
+.chat-message.cc-combined .coc7-group-actor-roll :is(.dice-formula, .dice-total) {
+  height: 1.7rem !important;
+  min-height: 0 !important;
+  margin: 2px 0 !important;
+  padding: 0 8px !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+
+/* The "-" placeholder before the roll */
+.chat-message.cc-combined .coc7-faux-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 1.7rem !important;
+  min-height: 0 !important;
+  margin: 2px 0 !important;
+  padding: 0 8px !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  color: #222 !important;
+  background: rgba(0, 0, 0, 0.07) !important;
+  border: 1px solid rgba(0, 0, 0, 0.35) !important;
+  border-radius: 5px !important;
+}
+
+/* Remove (minus) icon: centered next to the tags, no box */
+.chat-message.cc-combined .roll-header { align-items: center; }
+.chat-message.cc-combined .item-controls .item-control { margin: 0; }
+
+/* Individual roll results (Regular success, Hard success, Failure ...): no colors,
+   same neutral look as the number below. Only the overall result is colored. */
+.chat-message.cc-combined .coc7-group-actor-roll .dice-roll .dice-result:has(.dice-total) .dice-formula {
+  background: rgba(0, 0, 0, 0.07) !important;
+  color: #222 !important;
+}
+
+/* Overall result ("Success" / "Failure"): same size as the other boxes, colored */
+.chat-message.cc-combined .message-content > .dice-roll > .dice-total {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: none !important;          /* must not be squeezed by the parent */
+  width: 100%;
+  height: 1.7rem !important;
+  min-height: 1.7rem !important;
+  max-height: none !important;
+  margin: 6px 0 2px !important;
+  padding: 0 8px !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  text-align: center;
+  text-transform: none !important;
+}
+.chat-message.cc-combined .message-content > .dice-roll > .dice-total.success-regular {
+  background: #d9f9a5 !important;
+  color: #2a5a0c !important;
+}
+.chat-message.cc-combined .message-content > .dice-roll > .dice-total.failure {
+  background: #f3c9bd !important;
+  color: #a02a10 !important;
+}
+
+/* Other result levels of the system's overall box (critical / extreme / hard ...) */
+.chat-message.cc-combined .message-content > .dice-roll > .dice-total:is([class*="critical"], [class*="extreme"], [class*="hard"], [class*="success"]) {
+  background: #d9f9a5 !important;
+  color: #2a5a0c !important;
+}
+.chat-message.cc-combined .message-content > .dice-roll > .dice-total:is([class*="failure"], [class*="fumble"]) {
+  background: #f3c9bd !important;
+  color: #a02a10 !important;
+}
+
+/* A little air between title, Any/All buttons and the first roll */
+.chat-message.cc-combined .flavor-text { margin-bottom: 6px !important; }
+.chat-message.cc-combined .cc-btn-grid { margin-bottom: 6px; }
+
+/* ==========================================================
+   Ranged attack card (needs cc-ranged, cc-section-title, cc-range-drop / cc-range-toggle,
+   cc-diff-box, cc-mods, cc-bonus / cc-penalty, cc-modes from the script)
+   ========================================================== */
+.chat-message.cc-ranged .cc-section-title {
+  margin: 6px 0 2px;
+  text-align: left;
+  font-size: 1.05em;
+  font-weight: 700;
+}
+.chat-message.cc-ranged .cc-diff-box {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 1.7rem;
+  margin: 4px 0 2px;
+  padding: 3px 8px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.07);
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.chat-message.cc-ranged .cc-range-line { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.chat-message.cc-ranged .cc-range-line .cc-section-title { margin: 0; }
+.chat-message.cc-ranged .cc-range-drop { position: relative; flex: 1; }
+.chat-message.cc-ranged .cc-range-drop button {
+  width: 100%;
+  height: 1.7rem;
+  min-height: 0;
+  margin: 0;
+}
+.chat-message.cc-ranged .cc-range-drop button.cc-range-toggle { position: relative; padding: 0 2rem; }
+.chat-message.cc-ranged .cc-range-toggle::after {   /* dropdown handle, right edge */
+  content: "▼";
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.chat-message.cc-ranged .cc-range-menu:not(.cc-hide) {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  background: #e8e4da !important;   /* fully opaque (the general button style is see-through) */
+  opacity: 1 !important;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+  border-radius: 5px;
+}
+.chat-message.cc-ranged .cc-range-menu button.cc-current {
+  pointer-events: none;   /* a second click on "Point blank" would switch it off */
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.18);
+}
+.chat-message.cc-ranged .cc-diff-box small { font-weight: 400; }
+
+.chat-message.cc-ranged :is(.cc-mods, .cc-modes:not(.cc-hide)) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 2px 0;
+}
+/* Target options sit directly under the range line (no heading any more) */
+.chat-message.cc-ranged .cc-mods:not(.cc-attacker) { margin-top: 6px; }
+
+/* Firing modes (Single Shot / Multi. Shots / Burst / Full Auto): as wide as the other button rows.
+   The system sizes these buttons itself, so the sizes need !important. */
+.chat-message.cc-ranged .cc-modes:not(.cc-hide) {
+  display: grid !important;
+  grid-template-columns: repeat(var(--cc-mode-cols, 2), minmax(0, 1fr)) !important;
+  gap: 6px;
+  width: auto !important;
+  box-sizing: border-box;
+  margin: 2px 0 !important;
+  padding: 0 !important;
+}
+.chat-message.cc-ranged .cc-modes > button {
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  flex: none !important;
+  height: auto !important;
+  min-height: 1.7rem !important;
+  margin: 0 !important;
+  padding: 2px 6px !important;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: normal;
+  line-height: 1.2 !important;
+}
+.chat-message.cc-ranged :is(.cc-mods, .cc-modes) > button:not(.cc-hide) {
+  width: 100%;
+  min-width: 0;
+  min-height: 1.7rem;
+  height: auto;
+  margin: 0;
+  line-height: 1.2;
+}
+/* odd number of options: center the last one */
+.chat-message.cc-ranged .cc-mods > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 3px);
+}
+/* active penalty options: red instead of green */
+.chat-message.cc-ranged button.cc-penalty.cc-pool-on {
+  background: #f3c9bd !important;
+  border-color: #a02a10 !important;
+  color: #a02a10 !important;
+  box-shadow: inset 0 0 0 1px #a02a10 !important;
+}
+
+.chat-message.cc-ranged .cc-range-menu button { background: #dedad0 !important; opacity: 1 !important; }
+.chat-message.cc-ranged .cc-range-menu button:hover { background: #c9c4b8 !important; }
+.chat-message.cc-ranged .cc-range-menu button.cc-current { background: #bdb8ac !important; }
+
+/* Section titles ("Range"): same black everywhere */
+.chat-message.cc-ranged .message-content :is(div, span).cc-section-title {
+  color: #111 !important;
+  opacity: 1 !important;
+}
+
+/* Ranged damage result: two lines, regular weight, grows with long names */
+.chat-message.cc-ranged .ranged-damage .dice-formula.cc-dmg-line {
+  gap: 6px;
+  height: auto !important;
+  min-height: 1.7rem !important;
+  padding: 3px 8px !important;
+  font-size: 0.9rem !important;
+  font-weight: 400 !important;
+  line-height: 1.25 !important;
+  word-break: normal;
+}
+.chat-message.cc-ranged .cc-dmg-text { display: flex; flex-direction: column; min-width: 0; }
+
+.chat-message.cc-ranged :is(.cc-ammo-warning, .coc7-malfunction) {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 4px 0 2px;
+  padding: 3px 8px;
+  border: 1px solid #a02a10;
+  border-radius: 5px;
+  background: #f3c9bd;
+  color: #a02a10;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Ranged card: no separator lines around results and damage */
+.chat-message.cc-ranged .message-content :is(.ranged-results, .ranged-damage, .ranged-shots) {
+  border-top: none !important;
+}
+/* Player view of "Target is": display only, like Outnumbered / Surprised on melee cards.
+   Active options keep their full green / red instead of the faded disabled look. */
+.chat-message.cc-ranged .cc-mods.cc-readonly > button {
+  pointer-events: none;
+  cursor: default;
+}
+.chat-message.cc-ranged .cc-mods.cc-readonly > button.cc-pool-on {
+  opacity: 1 !important;
+}
+
+/* Player view of the dice box: display only */
+.chat-message.cc-ranged .cc-dice-box.cc-readonly,
+.chat-message.cc-ranged .cc-dice-box.cc-readonly * { cursor: default !important; }
+
+/* Damage card without target: "Inflict pain" as wide as the other boxes */
+.chat-message.cc-card .message-content :has(> button[data-action="applyValue"]) {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.chat-message.cc-card .message-content button[data-action="applyValue"] {
+  box-sizing: border-box;
+  flex: 1 1 100%;
+  width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* Several targets: the portrait switcher sits in the target row, in place of the single portrait */
+.chat-message.cc-ranged .cc-att-target .cc-att-strip { display: flex; align-items: center; }
+.chat-message.cc-ranged .cc-att-strip .ranged-targets-portraits {
+  display: flex !important;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.chat-message.cc-ranged .cc-att-strip .switch-target {
+  box-sizing: border-box;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 0.5;
+  cursor: pointer;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+.chat-message.cc-ranged .cc-att-strip .switch-target img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.chat-message.cc-ranged .cc-att-strip :is(img.switch-target, .switch-target img) {
+  border: 1px solid rgba(0, 0, 0, 0.6);
+}
+.chat-message.cc-ranged .cc-att-strip .switch-target:hover { opacity: 0.85; }
+/* The portrait of the target shown on this card */
+.chat-message.cc-ranged .cc-att-strip .switch-target.cc-sw-on {
+  opacity: 1;
+  outline: 2px solid #222 !important;
+  outline-offset: 1px;
+}
+
+
+/* ==========================================================
+   Combined roll: overall result worked out by the script (cc-total)
+   ========================================================== */
+.chat-message.cc-combined .cc-total {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 1.7rem;
+  margin: 6px 0 2px;
+  padding: 0 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 5px;
+}
+.chat-message.cc-combined .cc-total-success { background: #d9f9a5; color: #2a5a0c; }
+.chat-message.cc-combined .cc-total-failure { background: #f3c9bd; color: #a02a10; }
+
+/* Opposed roll: the box the viewer has to click is highlighted in the player's color */
+.chat-message.cc-opposed .coc7-group-actor-roll .cc-roll-cta {
+  background: color-mix(in srgb, var(--cc-color, #888) 16%, #fff) !important;
+  border: 2px solid var(--cc-color, #888) !important;
+  color: #111 !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--cc-color, #888) 55%, transparent) !important;
+}
+.chat-message.cc-opposed .coc7-group-actor-roll .cc-roll-cta:hover {
+  background: color-mix(in srgb, var(--cc-color, #888) 30%, #fff) !important;
+}
