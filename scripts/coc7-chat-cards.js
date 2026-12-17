@@ -1266,7 +1266,8 @@ Hooks.once("ready", () => {
       author = owners.find((u) => u.active) ?? owners[0] ?? author;
     }
 
-    if (img) el.style.setProperty("--cc-img", `url(${JSON.stringify(img)})`);
+    // Absolute URL: a relative path inside a CSS variable is resolved against the stylesheet's folder
+    if (img) el.style.setProperty("--cc-img", `url(${JSON.stringify(new URL(img, document.baseURI).href)})`);
     if (author?.name) el.style.setProperty("--cc-player", JSON.stringify(author.name));
     if (author?.color) {
       const css = author.color.css ?? String(author.color);
