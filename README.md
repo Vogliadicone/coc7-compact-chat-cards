@@ -8,7 +8,7 @@ A Foundry VTT module that gives the chat cards of the Call of Cthulhu 7th Editio
  
 ## Requirements
  
-- Foundry VTT 14 (tested with 14.371)
+- [Foundry VTT 14](https://foundryvtt.com/) (tested with 14.371)
 - [Call of Cthulhu 7th Edition system](https://github.com/Miskatonic-Investigative-Society/CoC7-FoundryVTT) (tested with 9.2)
 - Designed for the English interface
  
