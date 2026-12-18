@@ -271,8 +271,9 @@ Hooks.once("ready", () => {
         && shots.every((x) => Number(x.bulletsShot) < 1)) {
       content.querySelector(".ranged-results")?.append(warning("Out of ammo: this shot does no damage"));
     }
-    if (!load.weaponRolled && item
-        && (Number(item.system?.ammo) || 0) - (Number(load.totalBulletsFired) || 0) < 1) {
+    // Not once bullets are queued (multiple shots / full auto): the queued shots can still be fired
+    if (!load.weaponRolled && item && !(Number(load.totalBulletsFired) > 0)
+        && (Number(item.system?.ammo) || 0) < 1) {
       [...content.querySelectorAll("button[data-action='range-initiator-roll'], button[data-action='range-initiator-shoot']")]
         .filter((b) => !b.closest(".ranged-shots"))   // "Shoot !!!": the queued bullets are already counted
         .forEach((b) => b.parentElement.before(warning("Out of ammo: select Reloading a shot, or reload the weapon")));
