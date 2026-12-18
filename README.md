@@ -13,7 +13,7 @@ One exception: a **Reloading a shot** button on ranged attack cards sets the wea
 
 - Foundry VTT 14 (tested with 14.371)
 - Call of Cthulhu 7th Edition system 9.2 (tested with 9.2)
-- English interface: I have only tested the module in English. If you play Call of Cthulhu in another language, please let me know via an issue, and I will try to test and translate it.
+- English interface (I have only tested the module in English)
 
 ## Installation
 
@@ -27,7 +27,7 @@ Then enable the module in your world under **Manage Modules**.
 
 ## Issues
 
-If a chat card isn't displayed correctly, please [open an issue](https://github.com/Vogliadicone/coc7-compact-chat-cards/issues).
+If a chat card isn't displayed correctly, or if you're playing Call of Cthulhu in another language, please [open an issue](https://github.com/Vogliadicone/coc7-compact-chat-cards/issues).
 
 ## License
 
