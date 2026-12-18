@@ -10,8 +10,8 @@ A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the
 
 ## Requirements
 
-- Foundry VTT 14 (tested with 14.371)
-- Call of Cthulhu 7th Edition system 9.2 (tested with 9.2)
+- Foundry VTT 14+ (tested with 14.371)
+- Call of Cthulhu 7th Edition system 9.2+ (tested with 9.2)
 - English interface (I have only tested the module in English)
 
 ## Installation
