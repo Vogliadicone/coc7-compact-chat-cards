@@ -1242,11 +1242,13 @@ Hooks.once("ready", () => {
     }
 
     let author = message.author ?? message.user;
-    // Combat response / CON check: show who has to answer (owning player, else the GM)
-    if (load?.as === "CoC7ConCheck" || (load?.as === "CoC7ChatCombatMelee" && load?.participant === 1)) {
+    // Combat cards (attack, response, damage) and CON checks: the color of the user who plays the acting
+    // character (its active owning player, else the Keeper). The card's author is only the user whose
+    // client created the card, or who rolled last, so it can be the wrong one before the roll.
+    if (load?.as === "CoC7ConCheck" || /^CoC7Chat(Combat|Melee|Ranged|Damage)/i.test(load?.as ?? "")) {
       let doc = null;
-      try { doc = fromUuidSync(load.actorUuid ?? message.speaker?.actor); } catch (e) { /* ignore */ }
-      const responder = doc?.actor ?? doc;
+      try { doc = fromUuidSync(load.actorUuid ?? load.attackerUuid ?? message.speaker?.actor); } catch (e) { /* ignore */ }
+      const responder = doc?.actor ?? doc ?? actor;
       author = game.users?.find?.((u) => u.active && !u.isGM && responder?.testUserPermission?.(u, "OWNER"))
         ?? game.users?.activeGM ?? game.users?.find?.((u) => u.isGM) ?? author;
     }
@@ -1254,7 +1256,9 @@ Hooks.once("ready", () => {
     // Combined / opposed cards are created by the Keeper's client, so the author is the GM.
     // The Keeper who created the card keeps his OWN user color and name. Everybody else sees the card in
     // the color of the player whose character acts (first participant), from the start.
-    const ownCard = !!message.author?.id && message.author.id === game.user?.id;
+    // (A card that a player started was created by the Keeper's client too: the module marks it.)
+    const ownCard = !!message.author?.id && message.author.id === game.user?.id
+      && !message.flags?.[MODULE_ID]?.startedByPlayer;
     if (!ownCard && author?.isGM && (isCombined || first)) {
       let who = actor;
       if (first) {
@@ -1438,6 +1442,29 @@ Hooks.once("ready", () => {
     }
   });
 })();
+
+  // Combined / opposed cards that a player starts are created by the Keeper's client on request.
+  // Mark them, so the Keeper's view can tell them from the cards he started himself.
+  if (game.user.isGM) {
+    const CARD_OF = {
+      chatCombinedMessageNew: "CoC7ChatCombinedMessage", chatCombinedMessageJoin: "CoC7ChatCombinedMessage",
+      chatOpposedMessageNew: "CoC7ChatOpposedMessage", chatOpposedMessageJoin: "CoC7ChatOpposedMessage"
+    };
+    let requests = [];
+    game.socket.on("system.CoC7", (data) => {
+      // A request that arrives over the socket always comes from another user
+      if (data?.listener !== game.user.id || !CARD_OF[data.type]) return;
+      requests.push({ as: CARD_OF[data.type], time: Date.now() });
+    });
+    Hooks.on("preCreateChatMessage", (message, data, options, userId) => {
+      if (userId !== game.user.id) return;
+      requests = requests.filter((r) => Date.now() - r.time < 15000);
+      const i = requests.findIndex((r) => r.as === message.flags?.CoC7?.load?.as);
+      if (i < 0) return;
+      requests.splice(i, 1);
+      message.updateSource({ [`flags.${MODULE_ID}.startedByPlayer`]: true });
+    });
+  }
 
   // The chat log was drawn before "ready": redraw the messages that are already there
   (async () => {
