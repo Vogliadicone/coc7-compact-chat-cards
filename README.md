@@ -1,12 +1,13 @@
 # CoC7 Compact Chat Cards
 
-A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the [Call of Cthulhu 7th Edition system](https://github.com/Miskatonic-Investigative-Society/CoC7-FoundryVTT) cleaner and more compact. The module only changes how the cards look and how they're laid out. The system's data and workflows are the same as before. That makes it safe to try: turn the module off and you get the original cards back.
+A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the [Call of Cthulhu 7th Edition system](https://github.com/Miskatonic-Investigative-Society/CoC7-FoundryVTT) cleaner and more compact. The module only changes how the cards look and how they're laid out. The system's data and workflows are the same as before.
 
 **Features**
 - Restyled cards for skill, combined, opposed, combat and damage rolls
 - Clickable dice boxes for bonus and penalty dice, also in the roll dialog
 - Card headers with the token image and player color
 - Adds a ‘Reloading a shot’ button on ranged attack cards sets the weapon's ammo to 1 so the shot can be fired. Toggle it off and the ammo goes back to 0.
+<img width="3322" height="1869" alt="IMG_1823" src="https://github.com/user-attachments/assets/57235cb8-b460-4bb4-9a82-ae88a3033eaa" />
 
 ## Requirements
 
