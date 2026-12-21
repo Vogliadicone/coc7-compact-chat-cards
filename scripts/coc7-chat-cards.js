@@ -10,6 +10,11 @@ Hooks.once("ready", () => {
 
   const ICON = '<i class="fa-solid fa-dice-d10"></i>';
 
+  // CoC7 world setting "Disregard ammo count": the weapon may be fired with 0 ammo
+  const disregardAmmo = () => {
+    try { return !!game.settings.get("CoC7", "disregardAmmo"); } catch (e) { return false; }
+  };
+
   function updateButton(form) {
     const input = form?.querySelector("input[name='poolModifier']");
     const btn = form?.querySelector("button[data-action='ok']");
@@ -272,7 +277,7 @@ Hooks.once("ready", () => {
       content.querySelector(".ranged-results")?.append(warning("Out of ammo: this shot does no damage"));
     }
     // Not once bullets are queued (multiple shots / full auto): the queued shots can still be fired
-    if (!load.weaponRolled && item && !(Number(load.totalBulletsFired) > 0)
+    if (!load.weaponRolled && item && !(Number(load.totalBulletsFired) > 0) && !disregardAmmo()
         && (Number(item.system?.ammo) || 0) < 1) {
       [...content.querySelectorAll("button[data-action='range-initiator-roll'], button[data-action='range-initiator-shoot']")]
         .filter((b) => !b.closest(".ranged-shots"))   // "Shoot !!!": the queued bullets are already counted
@@ -412,7 +417,7 @@ Hooks.once("ready", () => {
     };
 
     const reloadRound = (keys) => {
-      if (!item) return;
+      if (!item || disregardAmmo()) return;   // ammo is disregarded: no need to touch the weapon
       const ammo = Number(item.system?.ammo) || 0;
       if (!keys.includes("reloading") && ammo < 1) {
         item.update({ "system.ammo": 1, [`flags.${MODULE_ID}.ccReloaded`]: cardId });
@@ -1465,6 +1470,26 @@ Hooks.once("ready", () => {
       message.updateSource({ [`flags.${MODULE_ID}.startedByPlayer`]: true });
     });
   }
+
+  // "Disregard ammo count": CoC7 then lets the Roll button appear and queues multiple shots / full auto
+  // correctly, but a single shot or burst is still capped at min(ammo, bullets). With 0 ammo a hit has
+  // 0 bullets and "Roll damage" does nothing. When the card is saved, raise such a shot to the bullets it
+  // normally fires (1, or the weapon's burst size). The weapon's ammo is not touched.
+  Hooks.on("preUpdateChatMessage", (message, changes) => {
+    if (!disregardAmmo()) return;
+    const get = (k) => foundry.utils.getProperty(changes, `flags.CoC7.load.${k}`)
+      ?? changes[`flags.CoC7.load.${k}`] ?? message.flags?.CoC7?.load?.[k];
+    const shots = foundry.utils.getProperty(changes, "flags.CoC7.load.shots") ?? changes["flags.CoC7.load.shots"];
+    if (!Array.isArray(shots) || !shots.length) return;
+    if (get("as") !== "CoC7ChatCombatRanged" || !get("weaponRolled") || get("fullAuto") || get("multipleShots")) return;
+    let item = null;
+    try { item = fromUuidSync(get("itemUuid")); } catch (e) { /* ignore */ }
+    const burst = get("burst") ? Number(item?.system?.usesPerRound?.burst || 1) : 1;
+    const bullets = Number.isFinite(burst) && burst > 0 ? burst : 1;
+    for (const shot of shots) {
+      if (Number(shot.bulletsShot) < bullets) shot.bulletsShot = bullets;
+    }
+  });
 
   // The chat log was drawn before "ready": redraw the messages that are already there
   (async () => {
