@@ -276,11 +276,13 @@ Hooks.once("ready", () => {
         && shots.every((x) => Number(x.bulletsShot) < 1)) {
       content.querySelector(".ranged-results")?.append(warning("Out of ammo: this shot does no damage"));
     }
+    // Empty weapon (ammo not disregarded): CoC7 shows a disabled "Out of Ammo" button instead of Roll.
     // Not once bullets are queued (multiple shots / full auto): the queued shots can still be fired
     if (!load.weaponRolled && item && !(Number(load.totalBulletsFired) > 0) && !disregardAmmo()
         && (Number(item.system?.ammo) || 0) < 1) {
-      [...content.querySelectorAll("button[data-action='range-initiator-roll'], button[data-action='range-initiator-shoot']")]
-        .filter((b) => !b.closest(".ranged-shots"))   // "Shoot !!!": the queued bullets are already counted
+      const outOfAmmo = game.i18n.localize("CoC7.OutOfAmmo");
+      [...content.querySelectorAll("button.coc7-disabled")]
+        .filter((b) => b.textContent.trim() === outOfAmmo)
         .forEach((b) => b.parentElement.before(warning("Out of ammo: select Reloading a shot, or reload the weapon")));
     }
 
@@ -416,14 +418,32 @@ Hooks.once("ready", () => {
       grid.prepend(aim);
     };
 
+    // Returns the item update (or null if the weapon needs no change)
     const reloadRound = (keys) => {
-      if (!item || disregardAmmo()) return;   // ammo is disregarded: no need to touch the weapon
+      if (!item || disregardAmmo()) return null;   // ammo is disregarded: no need to touch the weapon
       const ammo = Number(item.system?.ammo) || 0;
       if (!keys.includes("reloading") && ammo < 1) {
-        item.update({ "system.ammo": 1, [`flags.${MODULE_ID}.ccReloaded`]: cardId });
-      } else if (keys.includes("reloading") && ammo === 1 && item.flags?.[MODULE_ID]?.ccReloaded === cardId) {
-        item.update({ "system.ammo": 0, [`flags.${MODULE_ID}.ccReloaded`]: null });
+        return item.update({ "system.ammo": 1, [`flags.${MODULE_ID}.ccReloaded`]: cardId });
       }
+      if (keys.includes("reloading") && ammo === 1 && item.flags?.[MODULE_ID]?.ccReloaded === cardId) {
+        return item.update({ "system.ammo": 0, [`flags.${MODULE_ID}.ccReloaded`]: null });
+      }
+      return null;
+    };
+
+    // CoC7 draws the card (Roll button or "Out of Ammo") from the weapon's ammo at the moment it handles
+    // the click. So the ammo is changed first, in the capture phase, and the click is passed on afterwards.
+    const bindReload = (el, keys) => {
+      el.addEventListener("click", async (ev) => {
+        if (el.dataset.ccPass) { delete el.dataset.ccPass; return; }
+        const update = reloadRound(keys);
+        if (!update) return;
+        ev.stopImmediatePropagation();
+        ev.preventDefault();
+        try { await update; } catch (e) { console.warn(`${MODULE_ID} | ammo update failed`, e); }
+        el.dataset.ccPass = "1";
+        el.click();
+      }, true);
     };
 
     content.querySelectorAll(".ranged-targets-option").forEach((opt) => {
@@ -483,7 +503,7 @@ Hooks.once("ready", () => {
           b.type = "button";
           b.dataset.action = "toggleTargetKey";
           b.dataset.set = set;
-          if (set === "reloading") b.addEventListener("click", () => reloadRound(keys));
+          if (set === "reloading") bindReload(b, keys);
           grid.append(b);
         });
         // Target options: the Keeper's options, display only (like Outnumbered / Surprised on melee
@@ -575,7 +595,7 @@ Hooks.once("ready", () => {
 
       // "Reloading a shot" with an empty weapon: load one round (CoC7 then spends it when firing)
       const reload = options.find((b) => b.dataset.set === "reloading");
-      reload?.addEventListener("click", () => reloadRound(keys));
+      if (reload) bindReload(reload, keys);
 
       // Slider: shows the final number of dice
       const range = opt.querySelector("input[type='range']");
