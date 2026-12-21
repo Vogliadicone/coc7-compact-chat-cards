@@ -4,16 +4,16 @@ const MODULE_ID = "coc7-compact-chat-cards";
 // Everything starts on "ready": the card hooks then run after the hooks of the CoC7 system,
 // and the canvas (token names and images) is available.
 Hooks.once("ready", () => {
+  // CoC7 world setting "Disregard ammo count": the weapon may be fired with 0 ammo
+  const disregardAmmo = () => {
+    try { return !!game.settings.get("CoC7", "disregardAmmo"); } catch (e) { return false; }
+  };
+
 (() => {
   // Allow re-running after replacing an older version of this script
   if (window._coc7RollDialogCleanup) window._coc7RollDialogCleanup();
 
   const ICON = '<i class="fa-solid fa-dice-d10"></i>';
-
-  // CoC7 world setting "Disregard ammo count": the weapon may be fired with 0 ammo
-  const disregardAmmo = () => {
-    try { return !!game.settings.get("CoC7", "disregardAmmo"); } catch (e) { return false; }
-  };
 
   function updateButton(form) {
     const input = form?.querySelector("input[name='poolModifier']");
