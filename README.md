@@ -7,6 +7,7 @@ A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the
 - Clickable dice boxes for bonus and penalty dice, also in the roll dialog
 - Card headers with the token image and player color
 - Adds a ‘Reloading a shot’ button on ranged attack cards sets the weapon's ammo to 1 so the shot can be fired. Toggle it off and the ammo goes back to 0.
+- Respects the CoC7 setting ‘Disregard ammo count’: with it enabled, a single shot or burst with 0 ammo hits and rolls damage normally. The weapon's ammo is not changed.
 <img width="3322" height="1869" alt="IMG_1823" src="https://github.com/user-attachments/assets/57235cb8-b460-4bb4-9a82-ae88a3033eaa" />
 
 ## Requirements
