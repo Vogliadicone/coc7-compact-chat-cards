@@ -388,7 +388,7 @@ Hooks.once("ready", () => {
         row.append(mk("span", "cc-att-strip"));
       } else {
         const img = mk("img", "cc-att-portrait");
-        img.src = (t?.uuid && t.img) || "icons/svg/mystery-man.svg";
+        img.src = (t?.uuid && t.img) || "icons/svg/mystery-man-black.svg";
         row.append(img);
       }
       return row;
@@ -898,7 +898,7 @@ Hooks.once("ready", () => {
         // No target selected -> "None" + the mystery man
         if (!target) {
           target = document.createElement("img");
-          target.src = "icons/svg/mystery-man.svg";
+          target.src = "icons/svg/mystery-man-black.svg";
         }
         const noTarget = !target.dataset.actorUuid
           && /mystery-man/i.test(target.getAttribute("src") ?? "");
