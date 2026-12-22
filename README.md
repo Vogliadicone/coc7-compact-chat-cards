@@ -1,6 +1,6 @@
 # CoC7 Compact Chat Cards
 
-A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the [Call of Cthulhu 7th Edition system](https://github.com/Miskatonic-Investigative-Society/CoC7-FoundryVTT) cleaner and more compact. The module only changes how the cards look and how they're laid out. The system's data and workflows are the same as before.
+A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the [Call of Cthulhu 7th Edition system](https://github.com/Miskatonic-Investigative-Society/CoC7-FoundryVTT) cleaner and more compact. The module mainly changes the appearance of the cards and how they're laid out. The system’s data and workflows remain unchanged.
 
 **Features**
 - Restyled cards for skill, combined, opposed, combat and damage rolls
