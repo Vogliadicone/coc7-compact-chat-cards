@@ -1244,3 +1244,12 @@
 .chat-message.cc-opposed .coc7-group-actor-roll .cc-roll-cta:hover {
   background: color-mix(in srgb, var(--cc-color, #888) 30%, #fff) !important;
 }
+
+/* Sanity check card: title left, creature right */
+.chat-message.cc-card .cc-san-title { justify-content: space-between; margin: 2px 0 4px; }
+.chat-message.cc-card .cc-san-title .cc-att-name { font-size: 1.2em; font-weight: 700; }
+.chat-message.cc-card .cc-att-portrait.cc-san-portrait {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+}
