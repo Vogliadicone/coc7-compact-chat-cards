@@ -813,12 +813,17 @@ Hooks.once("ready", () => {
       });
     }
 
+    // Sanity check card: header = actor | title | creature. Not a combat card, although it has
+    // one "(60%)" button and takes its actor from the flags like the combat cards
+    const isSan = load?.as === "CoC7SanCheckCard";
+
     const isRanged = load?.as === "CoC7ChatCombatRanged";
     el.classList.toggle("cc-ranged", isRanged);
     if (isRanged) styleRanged(el, load, message.id);
 
     // --- Combat cards: the first portrait in the body duplicates the header avatar ---
-    if (!first && flagActor && (!isRanged || el.querySelector(".double-portrait"))) {
+    // (not on sanity cards: there the first image is the creature)
+    if (!first && !isSan && flagActor && (!isRanged || el.querySelector(".double-portrait"))) {
       el.querySelector(".message-content img")?.classList.add("cc-dup-portrait");
     }
 
@@ -833,7 +838,7 @@ Hooks.once("ready", () => {
     // (e.g. a Constitution check after a major wound) keep their normal label.
     // Not the Constitution check that follows a major wound (CoC7ConCheck) and not a check card
     // without a weapon header: the attack card has the attackerRoll button or the weapon title.
-    const isAttack = pctBtns.length === 1 && load?.as !== "CoC7ConCheck"
+    const isAttack = pctBtns.length === 1 && !isSan && load?.as !== "CoC7ConCheck"
       && (!!el.querySelector('[data-action="attackerRoll"]') || !!head?.querySelector(".card-title"));
     // Attack card after the roll: the skill button is gone, the data comes from the message flags
     const isPostAttack = !isAttack
@@ -866,7 +871,7 @@ Hooks.once("ready", () => {
     // Cards of the attacked: the response card (before / after the roll) and the result card
     // ("Cultist dodged!"). Everything on the attacker's side is the attack, ranged and damage cards.
     // The result card has no participant flag of its own, so it counts as "attacked" by elimination.
-    const isCombatCard = /^CoC7Chat(Combat|Melee)/i.test(load?.as ?? "") || !!flagActor;
+    const isCombatCard = !isSan && (/^CoC7Chat(Combat|Melee)/i.test(load?.as ?? "") || !!flagActor);
     const isResponder = load?.as === "CoC7ConCheck" || load?.participant === 1
       || (isCombatCard && !first && !isRanged && !isAttack && !isPostAttack && !isDamage);
 
@@ -878,6 +883,25 @@ Hooks.once("ready", () => {
         sender.textContent = token
           ? (ChatMessage.getSpeaker({ token }).alias || token.name)
           : tokenName(actor.uuid, actor.name);
+      }
+    }
+
+    if (isSan && head && !head.dataset.ccRows) {
+      const title = head.querySelector(".card-title");
+      if (title) {
+        head.dataset.ccRows = "1";   // also removes the two divider lines (CSS)
+        const creature = head.querySelector(".right-portrait img");
+        const row = document.createElement("div");
+        row.className = "cc-row cc-san-title";
+        const name = document.createElement("span");
+        name.className = "cc-att-name";
+        name.textContent = title.textContent.trim();
+        row.append(name);
+        if (creature) {
+          creature.classList.add("cc-att-portrait", "cc-san-portrait");
+          row.append(creature);   // the original <img>, so its click handler survives
+        }
+        head.replaceChildren(row);
       }
     }
 
@@ -1125,6 +1149,17 @@ Hooks.once("ready", () => {
         dmgGroup.forEach((b) => b.classList.add("cc-auto-btn"));
         gridify(dmgGroup);
       }
+
+      // Sanity card: every button like the other roll buttons, full width; pairs side by side
+      if (isSan) {
+        const rows = new Map();
+        buttons.forEach((b) => {
+          b.classList.add("cc-act-btn", "cc-roll-btn", "cc-wide-btn");
+          flush(b.parentElement);
+          rows.set(b.parentElement, [...(rows.get(b.parentElement) ?? []), b]);
+        });
+        rows.forEach((btns) => { if (btns.length > 1) gridify(btns); });
+      }
     }
 
     // --- Damage card (before rolling): armor belongs to the target -> move it into the header, below the target row ---
@@ -1253,7 +1288,7 @@ Hooks.once("ready", () => {
     // Combat cards (attack, response, damage) and CON checks: the color of the user who plays the acting
     // character (its active owning player, else the Keeper). The card's author is only the user whose
     // client created the card, or who rolled last, so it can be the wrong one before the roll.
-    if (load?.as === "CoC7ConCheck" || /^CoC7Chat(Combat|Melee|Ranged|Damage)/i.test(load?.as ?? "")) {
+    if (load?.as === "CoC7ConCheck" || isSan || /^CoC7Chat(Combat|Melee|Ranged|Damage)/i.test(load?.as ?? "")) {
       let doc = null;
       try { doc = fromUuidSync(load.actorUuid ?? load.attackerUuid ?? message.speaker?.actor); } catch (e) { /* ignore */ }
       const responder = doc?.actor ?? doc ?? actor;
