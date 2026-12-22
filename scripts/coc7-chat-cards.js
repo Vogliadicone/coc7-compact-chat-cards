@@ -33,7 +33,7 @@ Hooks.once("ready", () => {
 
   // Slider changes -> update button text
   const onSlider = (ev) => {
-    if (ev.target.matches?.("input[name='poolModifier']")) {
+    if (ev.target.matches?.("input[name='poolModifier'], select[name='cardType']")) {
       updateButton(ev.target.closest("form"));
     }
   };
@@ -60,38 +60,40 @@ Hooks.once("ready", () => {
     input.dispatchEvent(new Event("change", { bubbles: true }));
   };
 
-  // Initialise newly opened dialogs
-  const observer = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      for (const node of m.addedNodes) {
-        if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        const inputs = node.matches("input[name='poolModifier']") ? [node]
-          : node.querySelectorAll("input[name='poolModifier']");
-        inputs.forEach((input) => {
-          const form = input.closest("form");
-          if (!form || form.dataset.cocInit) return;
-          form.dataset.cocInit = "1";
-          updateButton(form);
-        });
-      }
-    }
-  });
+  // Initialise newly opened dialogs (CoC7's roll dialog is a DialogV2)
+  const onDialog = (app, element) => {
+    const form = element.querySelector("input[name='poolModifier']")?.closest("form");
+    if (form) updateButton(form);
+  };
+  const dialogHook = Hooks.on("renderDialogV2", onDialog);
 
   document.addEventListener("input", onSlider);
   document.addEventListener("change", onSlider);
   document.addEventListener("click", onClick);
-  observer.observe(document.body, { childList: true, subtree: true });
 
   window._coc7RollDialogCleanup = () => {
     document.removeEventListener("input", onSlider);
     document.removeEventListener("change", onSlider);
     document.removeEventListener("click", onClick);
-    observer.disconnect();
+    Hooks.off("renderDialogV2", dialogHook);
   };
 })();
 
 (() => {
   if (window._cocChatCardHook) Hooks.off("renderChatMessageHTML", window._cocChatCardHook);
+
+  // --- Language ---
+  // Texts of the system are compared with CoC7's own translation keys, the module's own labels
+  // come from lang/*.json
+  const L = (key) => game.i18n.localize(key);
+  const T = (key, data) => (data ? game.i18n.format(`COC7CCC.${key}`, data) : L(`COC7CCC.${key}`));
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const isTargetLine = (s) => s.trim().startsWith(`${L("CoC7.Target")}:`);
+  // Success levels as CoC7 writes them on a roll, with the module's color class
+  const successLevels = () => [["CriticalSuccess", "critical"], ["ExtremeSuccess", "extreme"],
+    ["HardSuccess", "hard"], ["RegularSuccess", "regular"], ["Failure", "failure"], ["Fumble", "fumble"]]
+    .map(([key, level]) => ({ level, text: L(`CoC7.${key}`) }));
 
   // Relative luminance (0 = black, 1 = white) of a #rrggbb color
   const luminance = (hex) => {
@@ -280,7 +282,7 @@ Hooks.once("ready", () => {
       const hit = renames.find(([old]) => text.endsWith(`: ${old}`));
       const name = hit ? text.slice(0, -hit[0].length) + hit[1] : text;
       if (hit) n.textContent = name;
-      if (/^Target:\s*\S/i.test(name)) n.classList.add("cc-hide");
+      if (isTargetLine(name)) n.classList.add("cc-hide");
     });
     // Multiple shots / full auto: "(0) Shot 3 bullets at target Cultist." -> token name
     content.querySelectorAll(".ranged-shots > div:not(.owner-and-keeper-block)").forEach((n) => {
@@ -312,7 +314,7 @@ Hooks.once("ready", () => {
     const warning = (text) => mk("div", "cc-ammo-warning", text);
     if (load.weaponRolled && !load.damageDealt && shots.length
         && shots.every((x) => Number(x.bulletsShot) < 1)) {
-      content.querySelector(".ranged-results")?.append(warning("Out of ammo: this shot does no damage"));
+      content.querySelector(".ranged-results")?.append(warning(T("outOfAmmoShot")));
     }
     // Empty weapon (ammo not disregarded): CoC7 shows a disabled "Out of Ammo" button instead of Roll.
     // Not once bullets are queued (multiple shots / full auto): the queued shots can still be fired
@@ -322,7 +324,7 @@ Hooks.once("ready", () => {
       [...content.querySelectorAll("button.coc7-disabled")]
         .filter((b) => b.textContent.trim() === outOfAmmo)
         .forEach((b) => {
-          b.parentElement.before(warning("Out of ammo: select Reloading a shot, or reload the weapon"));
+          b.parentElement.before(warning(T("outOfAmmoReload")));
           b.classList.add("cc-hide");   // the hint replaces CoC7's own "Out of Ammo" box
         });
     }
@@ -363,7 +365,7 @@ Hooks.once("ready", () => {
       if (!m) return;
       const level = ["fumble", "critical"].find((k) => f.classList.contains(k))
         ?? (f.classList.contains("failure") ? "failure"
-          : ["extreme", "hard"].find((k) => m[3].toLowerCase().includes(k)) ?? "regular");
+          : successLevels().find((x) => same(x.text, m[3]))?.level ?? "regular");
       const box = mk("div", "cc-result");
       box.append(mk("div", `cc-res-label cc-res-${level}`, m[3]),
         mk("div", "cc-res-num", m[1] + m[2]));
@@ -383,7 +385,7 @@ Hooks.once("ready", () => {
       const dist = t?.roundedDistance ? ` (${t.roundedDistance}${t.unit ? ` ${t.unit}` : ""})` : "";
       const row = mk("div", "cc-row cc-att-target");
       row.append(mk("span", "cc-att-targettext",
-        `Target: ${t?.uuid ? tokenName(t.uuid, t.name) + dist : "None selected"}`));
+        `${L("CoC7.Target")}: ${t?.uuid ? tokenName(t.uuid, t.name) + dist : T("noneSelected")}`));
       if (multi) {
         row.append(mk("span", "cc-att-strip"));
       } else {
@@ -433,13 +435,13 @@ Hooks.once("ready", () => {
     // (keys and labels as in CoC7's DICE_POOL_REASONS, so they follow the game language)
     const loc = (k, f) => (k && game.i18n.has(k) ? game.i18n.localize(k) : f);
     const TARGET_OPTIONS = [
-      ["sizeBig", null, "Big", true],
-      ["sizeSmall", null, "Small", false],
-      ["surprisedRanged", "CoC7.combatCard.surprised", "Surprised", true],
-      ["cover", "CoC7.rangeCombatCard.Cover", "Under cover", false],
-      ["inMelee", "CoC7.rangeCombatCard.InMelee", "In melee", false],
-      ["fast", "CoC7.rangeCombatCard.FastMovingTarget", "Fast", false],
-      ["shootingInDark", "CoC7.rangeCombatCard.ShootingInDark", "In the dark", false]
+      ["sizeBig", null, T("big"), true],
+      ["sizeSmall", null, T("small"), false],
+      ["surprisedRanged", "CoC7.combatCard.surprised", T("surprised"), true],
+      ["cover", "CoC7.rangeCombatCard.Cover", T("underCover"), false],
+      ["inMelee", "CoC7.rangeCombatCard.InMelee", T("inMelee"), false],
+      ["fast", "CoC7.rangeCombatCard.FastMovingTarget", T("fast"), false],
+      ["shootingInDark", "CoC7.rangeCombatCard.ShootingInDark", T("inDark"), false]
     ];
 
     // There is only one "Aiming" button: it sits in the visible target block's attacker grid
@@ -520,7 +522,7 @@ Hooks.once("ready", () => {
       const rb = opt.querySelector("button[data-action='range-initiator-roll'], button[data-action='range-initiator-shoot']");
       if (rb) {
         rb.classList.add("cc-att-roll");
-        const label = rb.dataset.action === "range-initiator-shoot" ? "Shoot" : "Roll attack";
+        const label = rb.dataset.action === "range-initiator-shoot" ? T("shoot") : T("rollAttack");
         const n = Math.abs(total);
         rb.innerHTML = `<span>${label}</span><span class="cc-btn-dice">${DIE}${DIE}</span>`
           + (n ? `<span class="cc-btn-sign">${sign(total)}</span><span class="cc-btn-dice">${DIE.repeat(n)}</span>` : "");
@@ -531,7 +533,7 @@ Hooks.once("ready", () => {
       if (!game.user.isGM && !keeper && attacker?.isOwner && bottom) {
         const grid = mk("div", "cc-mods cc-attacker");
         grid.dataset.actorUuid = load.actorUuid;
-        [["shootWithOffhand", "Off-hand"], ["reloading", "Reloading a shot"]].forEach(([set, text]) => {
+        [["shootWithOffhand", T("offHand")], ["reloading", T("reloading")]].forEach(([set, text]) => {
           const b = mk("button", "cc-penalty" + (keys.includes(set) ? " cc-pool-on" : ""), text);
           b.type = "button";
           b.dataset.action = "toggleTargetKey";
@@ -567,12 +569,12 @@ Hooks.once("ready", () => {
       const rangeBtn = (set) => opt.querySelector(`button[data-action='toggleTargetValue'][data-set='${set}']`);
       const current = keys.includes("pointBlankRange") ? "pointBlankRange"
         : ["longRange", "extremeRange", "outOfRange"].find((k) => t[k]) ?? "baseRange";
-      const entries = [[pb, "pointBlankRange", "Point blank"], [rangeBtn("baseRange"), "baseRange", "Base"],
-        [rangeBtn("longRange"), "longRange", "Long"], [rangeBtn("extremeRange"), "extremeRange", "Extreme"],
-        [rangeBtn("outOfRange"), "outOfRange", "Out of range"]].filter(([b]) => b);
+      const entries = [[pb, "pointBlankRange", T("pointBlank")], [rangeBtn("baseRange"), "baseRange", T("base")],
+        [rangeBtn("longRange"), "longRange", T("long")], [rangeBtn("extremeRange"), "extremeRange", T("extreme")],
+        [rangeBtn("outOfRange"), "outOfRange", T("outOfRange")]].filter(([b]) => b);
       const oldRange = rangeBtn("baseRange")?.parentElement;
       const oldGroups = new Set(poolBtns.map((b) => b.parentElement));
-      const toggle = mk("button", "cc-range-toggle", entries.find((e) => e[1] === current)?.[2] ?? "Base");
+      const toggle = mk("button", "cc-range-toggle", entries.find((e) => e[1] === current)?.[2] ?? T("base"));
       toggle.type = "button";
       const menu = mk("div", "cc-range-menu cc-hide");
       entries.forEach(([b, set, text]) => {
@@ -585,7 +587,7 @@ Hooks.once("ready", () => {
       const drop = mk("div", "cc-range-drop");
       drop.append(toggle, menu);
       const section = mk("div", "cc-range-line");
-      section.append(mk("span", "cc-section-title", "Range"), drop);
+      section.append(mk("span", "cc-section-title", T("range")), drop);
       oldRange?.classList.add("cc-hide");
 
       // Dice options, grouped by whom they describe. "Aiming" is the system's own button.
@@ -596,8 +598,8 @@ Hooks.once("ready", () => {
       options.forEach((b) => {
         b.classList.add(isBonus(b) ? "cc-bonus" : "cc-penalty");
         b.classList.toggle("cc-pool-on", keys.includes(b.dataset.set));
-        if (b.dataset.set === "sizeBig") b.textContent = "Big";
-        if (b.dataset.set === "sizeSmall") b.textContent = "Small";
+        if (b.dataset.set === "sizeBig") b.textContent = T("big");
+        if (b.dataset.set === "sizeSmall") b.textContent = T("small");
       });
       const targetGrid = mk("div", "cc-mods");
       const attackerGrid = mk("div", "cc-mods cc-attacker");
@@ -621,7 +623,7 @@ Hooks.once("ready", () => {
       const old = range?.closest(".bonus-penalty-selector");
       if (!range || !old) return;
       const lo = clamp(-2 + mods), hi = clamp(2 + mods);   // reachable with the manual -2 … +2
-      const { box, row } = diceBox(total, { dimBelow: lo, dimAbove: hi, tip: "Change the options above to reach this" });
+      const { box, row } = diceBox(total, { dimBelow: lo, dimAbove: hi, tip: T("changeOptions") });
       if (old.previousElementSibling?.matches("label")) old.previousElementSibling.classList.add("cc-hide");
       old.before(box);
       box.append(range);                            // range stays the system's input
@@ -632,7 +634,7 @@ Hooks.once("ready", () => {
       extra?.classList.add("cc-hide");
       // More than two penalty dice: CoC7 raises the difficulty instead, so say why
       if (raw < -2 && diff && !t.outOfRange) {
-        diff.append(mk("small", "", ` (raised: ${-raw} penalty dice)`));
+        diff.append(mk("small", "", ` ${T("raised", { count: -raw })}`));
       }
 
       box.addEventListener("click", (ev) => {
@@ -731,7 +733,7 @@ Hooks.once("ready", () => {
     if (first) {
       // Header: fixed title (actor names sit next to the portraits)
       const sender = el.querySelector(".message-sender");
-      if (sender) sender.textContent = "Opposed roll";
+      if (sender) sender.textContent = T("opposedRoll");
 
       // Actor name above the tags of each participant
       el.querySelectorAll(".coc7-group-actor-roll").forEach((row) => {
@@ -756,10 +758,10 @@ Hooks.once("ready", () => {
         for (const n of btn.childNodes) {
           if (n.nodeType !== Node.TEXT_NODE || !n.textContent.trim()) continue;
           const m = n.textContent.trim()
-            .match(/^Opposed roll(?: card)?\s*(?:\((.*)\))?$/i);
+            .match(new RegExp(`^${esc(L("CoC7.OpposedRollCard"))}\\s*(?:\\((.*)\\))?$`, "i"));
           if (!m) continue;
           const type = m[1]?.trim();
-          const label = type && type.toLowerCase() !== "undefined" ? type : "Opposed check";
+          const label = type && type.toLowerCase() !== "undefined" ? type : T("opposedCheck");
           n.textContent = ` ${label}`;
         }
       });
@@ -793,14 +795,14 @@ Hooks.once("ready", () => {
         try { d = u ? fromUuidSync(u) : null; } catch (e) { /* ignore */ }
         const who = d?.actor ?? d;
         const leaves = [...row.querySelectorAll("*")].filter((n) => !n.children.length);
-        leaves.filter((n) => /^waiting on user$/i.test(n.textContent.trim())).forEach((n) => {
-          if (who && who.hasPlayerOwner === false) n.textContent = "Waiting on GM";
+        leaves.filter((n) => same(n.textContent, L("CoC7.WaitingOnUser"))).forEach((n) => {
+          if (who && who.hasPlayerOwner === false) n.textContent = T("waitingOnGM");
         });
         leaves.filter((n) => /^[-−–]$/.test(n.textContent.trim())).forEach((n) => {
           const box = n.closest("button, [data-action], .clickable");
           if (!box || !row.contains(box)) return;
           box.classList.add("cc-roll-cta");
-          n.textContent = "Roll";
+          n.textContent = T("roll");
         });
       });
     }
@@ -850,9 +852,11 @@ Hooks.once("ready", () => {
         .some(isDefenseBtn);
 
     // Damage card: "Docker takes 1D8+DB from Sledge hammer"
-    const TAKES = /^(.+?)\s+takes\s+(.+?)\s+from\s+(.+)$/i;
+    const damageLine = (verb, link) => new RegExp(
+      `^(.+?)\\s+${esc(L(verb))}\\s+(.+?)\\s+${esc(L(link))}\\s+(.+)$`, "i");
+    const TAKES = damageLine("CoC7.meleeCombatDamageTakes", "CoC7.meleeCombatDamageFrom");
     // Without a target the system writes "Mykola Petrenko deals 1D8+DB with Sledge hammer"
-    const DEALS = /^(.+?)\s+deals\s+(.+?)\s+with\s+(.+)$/i;
+    const DEALS = damageLine("CoC7.meleeCombatDamageDeals", "CoC7.meleeCombatDamageWith");
     const normTxt = (n) => n.textContent.trim().replace(/\s+/g, " ");
     const takesHit = (n) => TAKES.test(normTxt(n)) || DEALS.test(normTxt(n));
     const takesLine = (first || isAttack || isPostAttack || isDefense) ? null
@@ -866,7 +870,7 @@ Hooks.once("ready", () => {
     const isPostDefense = !isAttack && !isPostAttack && !isDefense && !isDamage
       && load?.participant === 1;
     // Label of the roll button: the attacked rolls a response, not an attack
-    const rollLabel = load?.participant === 1 ? "Roll" : "Roll attack";
+    const rollLabel = load?.participant === 1 ? T("roll") : T("rollAttack");
 
     // Cards of the attacked: the response card (before / after the roll) and the result card
     // ("Cultist dodged!"). Everything on the attacker's side is the attack, ranged and damage cards.
@@ -912,7 +916,7 @@ Hooks.once("ready", () => {
       if (icon && title) {
         head.dataset.ccRows = "1";
         const desc = [...head.querySelectorAll(":scope > .coc7-chat-description")];
-        const label = isResponder ? "Attacker" : "Target";
+        const label = isResponder ? T("attacker") : L("CoC7.Target");
         const nameOf = (portrait) => {
           let a = null;
           try { a = fromUuidSync(portrait.dataset.actorUuid); } catch (e) { /* ignore */ }
@@ -926,7 +930,7 @@ Hooks.once("ready", () => {
         }
         const noTarget = !target.dataset.actorUuid
           && /mystery-man/i.test(target.getAttribute("src") ?? "");
-        targetName = noTarget ? "None selected" : nameOf(target);
+        targetName = noTarget ? T("noneSelected") : nameOf(target);
 
         const mk = (tag, cls, text) => {
           const n = document.createElement(tag);
@@ -947,8 +951,8 @@ Hooks.once("ready", () => {
           } else if (isDamage) {
             // "Sledge hammer 1D8+DB" / "Damage" / "Target: Cultist"
             pctText = takes[2].trim();
-            skillText = "Damage";
-            rowLabel = "Target";
+            skillText = T("damage");
+            rowLabel = L("CoC7.Target");
             // portrait name > name from the "takes" text > "None selected" ("deals" text names the attacker)
             rowName = !noTarget ? targetName : (dealsOnly ? targetName : takes[1].trim());
             takesLine.classList.add("cc-hide");
@@ -985,7 +989,7 @@ Hooks.once("ready", () => {
           // Row 1: "Combat Response", left aligned
           const titleRow = mk("div", "cc-row cc-def-title");
           const line1 = mk("span", "cc-att-line1");
-          line1.append(mk("span", "cc-att-name", "Combat Response"));
+          line1.append(mk("span", "cc-att-name", T("combatResponse")));
           titleRow.append(line1);
 
           // Row 2: "Attacker: Mykola Petrenko" + portrait, right aligned
@@ -1010,7 +1014,7 @@ Hooks.once("ready", () => {
       }
 
       // The old "Target: Docker" line is now redundant
-      const isTarget = (n) => /^Target:\s*\S/i.test(n.textContent.trim());
+      const isTarget = (n) => isTargetLine(n.textContent);
       [...el.querySelectorAll(".message-content *")]
         .filter((n) => !n.closest(".cc-row") && isTarget(n) && ![...n.children].some(isTarget))
         .forEach((n) => n.classList.add("cc-hide"));
@@ -1025,7 +1029,7 @@ Hooks.once("ready", () => {
         b.classList.contains("switched-on") || b.getAttribute("aria-pressed") === "true"));
 
       // Hide the "Combat" toggle
-      const isCombat = (n) => /^combat$/i.test(n.textContent.trim());
+      const isCombat = (n) => same(n.textContent, L("CoC7.Combat"));
       [...el.querySelectorAll(".message-content *")]
         .filter((n) => !n.closest(".cc-row") && isCombat(n) && ![...n.children].some(isCombat))
         .forEach((n) => (n.closest("button, label, a") ?? n).classList.add("cc-hide"));
@@ -1054,7 +1058,8 @@ Hooks.once("ready", () => {
       buttons.filter(isCriticalBtn)
         .forEach((b) => b.classList.add("cc-auto-btn"));
       buttons.filter(isDamageRollBtn).forEach((b) => {
-        b.textContent = b.textContent.trim().replace(/^(roll damage):\s*/i, "$1 ");
+        b.textContent = b.textContent.trim()
+          .replace(new RegExp(`^(${esc(L("CoC7.RollDamage"))}):\\s*`, "i"), "$1 ");
         b.classList.add("cc-act-btn", "cc-roll-btn");
         b.parentElement?.classList.add("cc-btn-strip");
         const up = b.parentElement?.parentElement;
@@ -1069,7 +1074,7 @@ Hooks.once("ready", () => {
       // that silently takes the selected token, usually the attacker himself. The card says
       // "Target: None selected", so no damage is applied at all.
       if (load?.as === "CoC7ChatDamage" && !load.targetUuid) {
-        const NO_TARGET = "No target selected: no damage is applied";
+        const NO_TARGET = T("noTargetDamage");
         buttons.filter((b) => b.dataset.action === "applyValue").forEach((b) => {
           b.classList.add("cc-no-target");
           b.setAttribute("aria-disabled", "true");
@@ -1095,7 +1100,7 @@ Hooks.once("ready", () => {
       };
 
       // "Spend 10 luck to avoid negative consequences": same width and spacing as the boxes above
-      buttons.filter((b) => /^spend\s+\d+\s+luck/i.test(b.textContent.trim())).forEach((b) => {
+      buttons.filter((b) => ["luck", "useLuckForWeaponFailure"].includes(b.dataset.action)).forEach((b) => {
         b.classList.add("cc-wide-btn");
         flush(b.parentElement);
       });
@@ -1135,7 +1140,7 @@ Hooks.once("ready", () => {
 
       // Combined roll card: "Roll !" like the other roll buttons
       buttons.filter((b) => b.dataset.action === "rollActor").forEach((b) => {
-        b.textContent = "Roll";
+        b.textContent = T("roll");
         b.classList.add("cc-act-btn", "cc-roll-btn");
         b.parentElement?.classList.add("cc-btn-strip");
       });
@@ -1178,11 +1183,12 @@ Hooks.once("ready", () => {
       }
 
       // After the roll the input is gone and only the text "Armor:5" remains: same place, same look
+      const ARMOR = new RegExp(`^${esc(L("CoC7.Armor"))}\\s*:\\s*(?=\\d)`, "i");
       if (!dmg && msg) {
         const leaf = [...msg.querySelectorAll("*")].find((n) => !head.contains(n)
-          && !n.children.length && /^Armor:\s*\d+/i.test(n.textContent.trim()));
+          && !n.children.length && ARMOR.test(n.textContent.trim()));
         if (leaf) {
-          leaf.textContent = leaf.textContent.trim().replace(/^Armor:\s*/i, "Armor: ");
+          leaf.textContent = leaf.textContent.trim().replace(ARMOR, `${L("CoC7.Armor")}: `);
           const row = document.createElement("div");
           row.className = "cc-armor-row";
           row.append(leaf);
@@ -1223,7 +1229,8 @@ Hooks.once("ready", () => {
         const total = clamp(slider + nOn);
 
         // Hide the "2 bonus" box
-        const tag = leaves(/^\d+\s+(bonus|penalty)/i)[0];
+        const tag = leaves(new RegExp(
+          `^\\d+\\s+(${esc(L("CoC7.DiceModifierBonus"))}|${esc(L("CoC7.DiceModifierPenalty"))})`, "i"))[0];
         if (tag) {
           let h = tag;
           while (h.parentElement && h.parentElement.children.length === 1
@@ -1238,7 +1245,7 @@ Hooks.once("ready", () => {
 
         // Build the box
         const { box, row } = diceBox(total, { min, max, dimBelow: min + nOn,   // not reachable while Outnumbered/Surprised are on
-          tip: "Switch off Outnumbered / Surprised to go lower" });
+          tip: T("switchOffOutnumbered") });
         old.before(box);
         range.value = total;            // thumb shows the total (visual only, no event)
         // The native slider stays in the DOM (hidden) so the system still gets its events.
@@ -1257,10 +1264,12 @@ Hooks.once("ready", () => {
         // Hide the old labels / "Additional Dice" heading
         const scope = old === range ? box.parentElement : old;
         if (old !== range) old.classList.add("cc-hide");
-        leaves(/^(additional dice|penalty dice)$/i).forEach((n) => n.classList.add("cc-hide"));
+        const words = (...keys) => keys.map((k) => esc(L(k))).join("|");
+        leaves(new RegExp(`^(${words("CoC7.AdditionalPoolModifier", "CoC7.PenaltyDice")})$`, "i"))
+          .forEach((n) => n.classList.add("cc-hide"));
         [...(scope?.querySelectorAll("*") ?? [])]
           .filter((n) => !box.contains(n) && !n.children.length
-                         && /^(bonus dice|[−+-]?\d)$/i.test(n.textContent.trim())
+                         && (same(n.textContent, L("CoC7.BonusDice")) || /^[−+-]?\d$/.test(n.textContent.trim()))
                          && !n.closest("button") && old === range)
           .forEach((n) => n.classList.add("cc-hide"));
 
@@ -1321,8 +1330,8 @@ Hooks.once("ready", () => {
       const css = author.color.css ?? String(author.color);
       el.style.setProperty("--cc-color", css);
       // Light player color -> dark header text
-      const L = luminance(css);
-      el.classList.toggle("cc-light-header", L !== null && L > 0.4);
+      const lum = luminance(css);
+      el.classList.toggle("cc-light-header", lum !== null && lum > 0.4);
     }
     el.classList.add("cc-card");
     // Opposed cards show the portraits in the body, so no avatar in the header
@@ -1341,12 +1350,12 @@ Hooks.once("ready", () => {
         line1.className = "cc-skill";
         const name = document.createElement("span");
         name.className = "cc-name";
-        name.textContent = "Combined roll";
+        name.textContent = T("combinedRoll");
         line1.append(name);
         flavor.replaceChildren(line1);
 
         // Once the card is closed the Any/All buttons are gone: show the rule as a subtitle
-        const rule = { any: "Any roll must succeed", all: "All rolls must succeed" }[load?.combinedType];
+        const rule = { any: T("anyRule"), all: T("allRule") }[load?.combinedType];
         if (rule && !el.querySelector("button[data-set='combinedType']")) {
           const line2 = document.createElement("span");
           line2.className = "cc-diff";
@@ -1354,7 +1363,9 @@ Hooks.once("ready", () => {
           flavor.append(line2);
         }
       } else if (m) {
-        const skill = m[1].replace(/\s+check$/i, "").trim();   // drop the word "check"
+        // drop the word "check": whatever follows {name} in CoC7's "{name} check ({value}%) …"
+        const word = L("CoC7.CheckResult").match(/\{name\}\s*([^({]*)/)?.[1].trim();
+        const skill = (word ? m[1].replace(new RegExp(`\\s+${esc(word)}$`, "i"), "") : m[1]).trim();
 
         const line1 = document.createElement("span");
         line1.className = "cc-skill";
@@ -1379,19 +1390,18 @@ Hooks.once("ready", () => {
 
     // --- Combat cards: "17 HARD SUCCESS" -> colored label + neutral number, like skill cards ---
     if (!first) {
-      const RES = /^(\d+)\s+((?:critical|extreme|hard|regular)\s+success|failure|fumble)$/i;
+      const levels = successLevels();
+      const RES = new RegExp(`^(\\d+)\\s+(${levels.map((x) => esc(x.text)).join("|")})$`, "i");
       const hit = (n) => RES.test(n.textContent.trim().replace(/\s+/g, " "));
       const boxes = [...el.querySelectorAll(".message-content *")].filter(
         (n) => hit(n) && ![...n.children].some(hit) && !n.classList.contains("cc-result")
       );
       for (const box of boxes) {
         const m = RES.exec(box.textContent.trim().replace(/\s+/g, " "));
-        const text = m[2].toLowerCase();
-        const level = ["fumble", "critical", "extreme", "hard", "regular", "fail"]
-          .find((k) => text.includes(k));
+        const found = levels.find((x) => same(x.text, m[2]));
         const label = document.createElement("div");
-        label.className = `cc-res-label cc-res-${level === "fail" ? "failure" : level}`;
-        label.textContent = text.charAt(0).toUpperCase() + text.slice(1);
+        label.className = `cc-res-label cc-res-${found.level}`;
+        label.textContent = found.text;
         const num = document.createElement("div");
         num.className = "cc-res-num";
         num.textContent = m[1];
@@ -1413,7 +1423,8 @@ Hooks.once("ready", () => {
           const on = [...content.querySelectorAll("button[data-set='combinedType']")]
             .find((b) => b.classList.contains("switched-on") || b.classList.contains("cc-pool-on")
               || b.getAttribute("aria-pressed") === "true");
-          rule = on ? (/\ball\b/i.test(on.textContent) ? "all" : /\bany\b/i.test(on.textContent) ? "any" : "") : "";
+          rule = !on ? "" : same(on.textContent, L("CoC7.All")) ? "all"
+            : same(on.textContent, L("CoC7.Any")) ? "any" : "";
         }
         // result of every single roll (class names + text, so it works with any markup)
         const rows = [...content.querySelectorAll(".coc7-group-actor-roll .dice-result")];
@@ -1421,20 +1432,27 @@ Hooks.once("ready", () => {
         const verdict = (n) => {
           const txt = [n, ...n.querySelectorAll("*")]
             .map((x) => String(x.className?.baseVal ?? x.className ?? "")).join(" ") + " " + n.textContent;
-          if (/fail|fumble/i.test(txt)) return false;
-          if (/success|critical|extreme|hard|regular/i.test(txt)) return true;
+          // class names are English in every language, the visible text is not
+          const has = (lv) => successLevels().some((x) => lv.includes(x.level)
+            && txt.toLowerCase().includes(x.text.toLowerCase()));
+          if (/fail|fumble/i.test(txt) || has(["failure", "fumble"])) return false;
+          if (/success|critical|extreme|hard|regular/i.test(txt) || has(["critical", "extreme", "hard", "regular"])) return true;
           return null;
         };
         const ok = nodes.map(verdict).filter((v) => v !== null);
         // still waiting for a roll ("-" placeholder or the Roll button)?
         const pending = [...content.querySelectorAll(".coc7-faux-button")]
-          .some((f) => /^([-−–]|roll|waiting.*)?$/i.test(f.textContent.trim()))
+          .some((f) => {
+            const x = f.textContent.trim();
+            return /^[-−–]?$/.test(x) || same(x, T("roll")) || same(x, T("waitingOnGM"))
+              || x.startsWith(L("CoC7.WaitingOnUser"));
+          })
           || !!content.querySelector("button[data-action='rollActor']");
         if (ok.length && !pending && (rule === "any" || rule === "all")) {
           const win = rule === "any" ? ok.some(Boolean) : ok.every(Boolean);
           const total = document.createElement("div");
           total.className = `cc-total ${win ? "cc-total-success" : "cc-total-failure"}`;
-          total.textContent = win ? "Success" : "Failure";
+          total.textContent = win ? L("CoC7.Success") : L("CoC7.Failure");
           sysTotal?.classList.add("cc-hide");   // an empty system box would only leave a gap
           const closeBlock = content.querySelector("button[data-set='cardOpen']")?.closest(".keeper-only-block");
           if (closeBlock) closeBlock.before(total); else content.append(total);
@@ -1448,7 +1466,10 @@ Hooks.once("ready", () => {
     // the whole block that holds them. Result sentences ("X dodged!") are short or match the result
     // words, the skill name / tags / buttons / boxes are neither long text nor headings.
     if (!first && !isRanged && isResponder && content && load?.as !== "CoC7ConCheck") {   // (the response card before the roll counts as isAttack: it has one % button)
-      const RESULT = /\b(dodged|fought back|maneuver\w*|successful|succeeded|failed|failure)\b/i;
+      const sentences = ["CoC7.DodgeSuccess", "CoC7.ManeuverSuccess", "CoC7.AttackSuccess"]
+        .map((k) => L(k).replace("{name}", "").trim()).filter(Boolean).map(esc);
+      const RESULT = new RegExp(
+        [...sentences, "dodged", "fought back", "maneuver", "succe", "fail"].join("|"), "i");
       const skip = ".cc-row, button, .cc-result, .cc-dice-box, .cc-hide, .tag, .flavor-text";
       // Known markup: the description text sits in .coc7-chat-description > .overflowable
       // (the tags next to it stay)
