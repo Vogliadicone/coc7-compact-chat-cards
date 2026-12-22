@@ -14,7 +14,7 @@ A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the
 
 - Foundry VTT 14+ (tested with 14.371)
 - Call of Cthulhu 7th Edition system 9.2+ (tested with 9.2)
-- English interface (I have only tested the module in English)
+- English or German interface (The module has only been tested in English. German should also work, since the chat cards are read through CoC7’s translation keys and German labels are included.)
 
 ## Installation
 
