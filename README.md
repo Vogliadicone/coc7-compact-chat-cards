@@ -28,7 +28,7 @@ Then enable the module in your world under **Manage Modules**.
 
 ## Issues
 
-If a chat card isn't displayed correctly, or if you're playing Call of Cthulhu in another language, please [open an issue](https://github.com/Vogliadicone/coc7-compact-chat-cards/issues).
+If a chat card isn't displayed correctly, or if you would like to add another language, please [open an issue](https://github.com/Vogliadicone/coc7-compact-chat-cards/issues).
 
 ## License
 
