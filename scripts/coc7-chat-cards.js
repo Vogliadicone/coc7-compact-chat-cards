@@ -1155,15 +1155,14 @@ Hooks.once("ready", () => {
         gridify(dmgGroup);
       }
 
-      // Sanity card: every button like the other roll buttons, full width; pairs side by side
+      // Sanity card: every button like the other roll buttons, full width. CoC7 puts some in pairs
+      // ("Reset creature's history" / "Keep creature's data"): stack them, half the width is too narrow
       if (isSan) {
-        const rows = new Map();
         buttons.forEach((b) => {
-          b.classList.add("cc-act-btn", "cc-roll-btn", "cc-wide-btn");
+          b.classList.add("cc-act-btn", "cc-roll-btn", "cc-san-btn");
+          b.parentElement?.classList.add("cc-stack");
           flush(b.parentElement);
-          rows.set(b.parentElement, [...(rows.get(b.parentElement) ?? []), b]);
         });
-        rows.forEach((btns) => { if (btns.length > 1) gridify(btns); });
       }
     }
 
