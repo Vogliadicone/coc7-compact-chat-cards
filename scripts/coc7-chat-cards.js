@@ -82,6 +82,8 @@ Hooks.once("ready", () => {
 (() => {
   if (window._cocChatCardHook) Hooks.off("renderChatMessageHTML", window._cocChatCardHook);
 
+  const autoPerformed = new Set();   // sanity cards whose involuntary action step was already pressed
+
   // --- Language ---
   // Texts of the system are compared with CoC7's own translation keys, the module's own labels
   // come from lang/*.json
@@ -891,21 +893,20 @@ Hooks.once("ready", () => {
     }
 
     if (isSan && head && !head.dataset.ccRows) {
-      const title = head.querySelector(".card-title");
-      if (title) {
-        head.dataset.ccRows = "1";   // also removes the two divider lines (CSS)
-        const creature = head.querySelector(".right-portrait img");
+      head.dataset.ccRows = "1";   // also removes the two divider lines (CSS)
+      const creature = head.querySelector(".right-portrait img");
+      if (creature) {
         const row = document.createElement("div");
-        row.className = "cc-row cc-san-title";
+        row.className = "cc-row cc-att-target";
         const name = document.createElement("span");
-        name.className = "cc-att-name";
-        name.textContent = title.textContent.trim();
-        row.append(name);
-        if (creature) {
-          creature.classList.add("cc-att-portrait", "cc-san-portrait");
-          row.append(creature);   // the original <img>, so its click handler survives
-        }
+        name.className = "cc-att-targettext";
+        name.textContent = tokenName(load.sourceUuid, creature.dataset.tooltip ?? "");
+        creature.classList.add("cc-att-portrait");
+        delete creature.dataset.tooltip;   // the name is written next to it
+        row.append(name, creature);        // the original <img>, so its click handler survives
         head.replaceChildren(row);
+      } else {
+        head.classList.add("cc-hide");     // no creature: nothing to show
       }
     }
 
@@ -1153,6 +1154,20 @@ Hooks.once("ready", () => {
         const dmgGroup = [critBtn, impBtn].filter(Boolean);
         dmgGroup.forEach((b) => b.classList.add("cc-auto-btn"));
         gridify(dmgGroup);
+      }
+
+      // Sanity card, failed roll: go straight to "Roll Sanity Loss". The involuntary action is still
+      // announced by the card's text ("You lost self-control for a moment"). One client only (the active GM)
+      // presses CoC7's own button; without a GM the button stays.
+      const step = isSan && game.users.activeGM
+        ? el.querySelector("button[data-action='involuntaryActionPerformed']") : null;
+      if (step) {
+        step.classList.add("cc-hide");
+        if (game.users.activeGM.id === game.user.id && !autoPerformed.has(message.id)) {
+          autoPerformed.add(message.id);
+          setTimeout(() => step.click(), 100);   // after CoC7 has attached its click handler
+        }
+        setTimeout(() => step.classList.remove("cc-hide"), 3000);   // show it again if that did not work
       }
 
       // Sanity card: every button like the other roll buttons, full width. CoC7 puts some in pairs
