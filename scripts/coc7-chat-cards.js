@@ -61,12 +61,20 @@ Hooks.once("ready", () => {
   };
 
   // Initialise newly opened dialogs
-  const observer = new MutationObserver(() => {
-    document.querySelectorAll("form:has(input[name='poolModifier'])").forEach((form) => {
-      if (form.dataset.cocInit) return;
-      form.dataset.cocInit = "1";
-      updateButton(form);
-    });
+  const observer = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        const inputs = node.matches("input[name='poolModifier']") ? [node]
+          : node.querySelectorAll("input[name='poolModifier']");
+        inputs.forEach((input) => {
+          const form = input.closest("form");
+          if (!form || form.dataset.cocInit) return;
+          form.dataset.cocInit = "1";
+          updateButton(form);
+        });
+      }
+    }
   });
 
   document.addEventListener("input", onSlider);
@@ -94,6 +102,37 @@ Hooks.once("ready", () => {
       return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  const DIE = '<i class="fa-solid fa-dice-d10"></i>';
+  const diceSign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
+
+  // Dice box: one column per value from min to max, a track and a thumb at the current total.
+  // Columns outside dimBelow..dimAbove are greyed out (not reachable with the current options).
+  const diceBox = (total, { min = -2, max = 2, dimBelow = min, dimAbove = max, tip = "", readonly = false } = {}) => {
+    const box = document.createElement("div");
+    box.className = readonly ? "cc-dice-box cc-readonly" : "cc-dice-box";
+    const row = document.createElement("div");
+    row.className = "cc-dice-row";
+    for (let v = min; v <= max; v++) {
+      const dim = v < dimBelow || v > dimAbove;
+      const col = document.createElement("span");
+      col.className = "cc-dice-col" + (v === total ? " cc-on" : "") + (dim ? " cc-dim" : "");
+      col.dataset.v = v;
+      if (dim && tip) col.dataset.tooltip = tip;
+      col.innerHTML = `<span class="cc-dice">${DIE.repeat(Math.abs(v) || 1)}</span>`
+        + `<span class="cc-dice-num">${diceSign(v)}${Math.abs(v)}</span>`;
+      row.append(col);
+    }
+    const track = document.createElement("div");
+    track.className = "cc-dice-track";
+    const thumb = document.createElement("div");
+    thumb.className = "cc-dice-thumb";
+    thumb.style.left = `${(100 * (total - min)) / (max - min)}%`;
+    thumb.dataset.v = total;   // the CSS colors the thumb outline like the dice of this value
+    track.append(thumb);
+    box.append(row, track);
+    return { box, row };
   };
 
   // Lowest element that contains all the given nodes
@@ -233,16 +272,15 @@ Hooks.once("ready", () => {
 
     // The system's own "Target: …" lines (shot and damage results) and portrait tooltips
     const renames = targets.filter((t) => t.uuid && t.name).map((t) => [t.name, tokenName(t.uuid, t.name)]);
-    content.querySelectorAll("div, label").forEach((n) => {
-      if (n.children.length) return;
-      const hit = renames.find(([old]) => n.textContent.trim().endsWith(`: ${old}`));
-      if (hit) n.textContent = n.textContent.trim().slice(0, -hit[0].length) + hit[1];
-    });
     // The header already names the target (and follows the portrait switcher), and the system only
     // shows the active target's "Target: name (distance)" line, so that line is redundant.
     content.querySelectorAll("div, label").forEach((n) => {
-      if (n.children.length || n.closest(".cc-att-target")) return;
-      if (/^Target:\s*\S/i.test(n.textContent.trim())) n.classList.add("cc-hide");
+      if (n.children.length) return;
+      const text = n.textContent.trim();
+      const hit = renames.find(([old]) => text.endsWith(`: ${old}`));
+      const name = hit ? text.slice(0, -hit[0].length) + hit[1] : text;
+      if (hit) n.textContent = name;
+      if (/^Target:\s*\S/i.test(name)) n.classList.add("cc-hide");
     });
     // Multiple shots / full auto: "(0) Shot 3 bullets at target Cultist." -> token name
     content.querySelectorAll(".ranged-shots > div:not(.owner-and-keeper-block)").forEach((n) => {
@@ -283,7 +321,10 @@ Hooks.once("ready", () => {
       const outOfAmmo = game.i18n.localize("CoC7.OutOfAmmo");
       [...content.querySelectorAll("button.coc7-disabled")]
         .filter((b) => b.textContent.trim() === outOfAmmo)
-        .forEach((b) => b.parentElement.before(warning("Out of ammo: select Reloading a shot, or reload the weapon")));
+        .forEach((b) => {
+          b.parentElement.before(warning("Out of ammo: select Reloading a shot, or reload the weapon"));
+          b.classList.add("cc-hide");   // the hint replaces CoC7's own "Out of Ammo" box
+        });
     }
 
     content.querySelectorAll(".switch-target").forEach((p) => {
@@ -386,8 +427,7 @@ Hooks.once("ready", () => {
     const noMultiPenalty = attacker?.items?.some?.((i) => i.type === "talent"
       && i.system?.adjustments?.some((a) => a.type === "disableCombatPool"
         && a.config?.disable === "codedMultipleShots"));
-    const DIE = '<i class="fa-solid fa-dice-d10"></i>';
-    const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "");
+    const sign = diceSign;
 
     // Target options in the same order as on the Keeper's card: [key, i18n label, fallback, bonus?]
     // (keys and labels as in CoC7's DICE_POOL_REASONS, so they follow the game language)
@@ -418,33 +458,26 @@ Hooks.once("ready", () => {
       grid.prepend(aim);
     };
 
-    // Returns the item update (or null if the weapon needs no change)
+    // "Reloading a shot" with an empty weapon: load one round (CoC7 then spends it when firing), and take it
+    // back when the option is switched off again.
+    // CoC7 draws the card (Roll button or "Out of Ammo") from the weapon's ammo when it handles the click, and
+    // a normal update only arrives after the server round trip. So the new ammo is applied locally at once
+    // (updateSource) and then saved; the listener runs in the capture phase, before CoC7's own handler.
+    const setAmmo = (ammo, flag) => {
+      const changes = { "system.ammo": ammo, [`flags.${MODULE_ID}.ccReloaded`]: flag };
+      try { item.updateSource(changes); } catch (e) { console.warn(`${MODULE_ID} | local ammo update failed`, e); }
+      item.update(changes, { diff: false }).catch((e) => console.warn(`${MODULE_ID} | ammo update failed`, e));
+    };
     const reloadRound = (keys) => {
-      if (!item || disregardAmmo()) return null;   // ammo is disregarded: no need to touch the weapon
+      if (!item || disregardAmmo()) return;   // ammo is disregarded: no need to touch the weapon
       const ammo = Number(item.system?.ammo) || 0;
       if (!keys.includes("reloading") && ammo < 1) {
-        return item.update({ "system.ammo": 1, [`flags.${MODULE_ID}.ccReloaded`]: cardId });
+        setAmmo(1, cardId);
+      } else if (keys.includes("reloading") && ammo === 1 && item.flags?.[MODULE_ID]?.ccReloaded === cardId) {
+        setAmmo(0, null);
       }
-      if (keys.includes("reloading") && ammo === 1 && item.flags?.[MODULE_ID]?.ccReloaded === cardId) {
-        return item.update({ "system.ammo": 0, [`flags.${MODULE_ID}.ccReloaded`]: null });
-      }
-      return null;
     };
-
-    // CoC7 draws the card (Roll button or "Out of Ammo") from the weapon's ammo at the moment it handles
-    // the click. So the ammo is changed first, in the capture phase, and the click is passed on afterwards.
-    const bindReload = (el, keys) => {
-      el.addEventListener("click", async (ev) => {
-        if (el.dataset.ccPass) { delete el.dataset.ccPass; return; }
-        const update = reloadRound(keys);
-        if (!update) return;
-        ev.stopImmediatePropagation();
-        ev.preventDefault();
-        try { await update; } catch (e) { console.warn(`${MODULE_ID} | ammo update failed`, e); }
-        el.dataset.ccPass = "1";
-        el.click();
-      }, true);
-    };
+    const bindReload = (btn, keys) => btn.addEventListener("click", () => reloadRound(keys), true);
 
     content.querySelectorAll(".ranged-targets-option").forEach((opt) => {
       const t = targets[Number(opt.dataset.offset)];
@@ -519,21 +552,7 @@ Hooks.once("ready", () => {
           tGrid.append(b);
         });
         bottom.before(grid, targetRows.get(opt), tGrid);
-        const box = mk("div", "cc-dice-box cc-readonly");
-        const row = mk("div", "cc-dice-row");
-        for (let v = -2; v <= 2; v++) {
-          const col = mk("span", "cc-dice-col" + (v === total ? " cc-on" : ""));
-          col.dataset.v = v;
-          col.innerHTML = `<span class="cc-dice">${DIE.repeat(Math.abs(v) || 1)}</span>`
-            + `<span class="cc-dice-num">${sign(v)}${Math.abs(v)}</span>`;
-          row.append(col);
-        }
-        const track = mk("div", "cc-dice-track");
-        const thumb = mk("div", "cc-dice-thumb");
-        thumb.style.left = `${25 * (total + 2)}%`;
-        thumb.dataset.v = total;
-        track.append(thumb);
-        box.append(row, track);
+        const { box } = diceBox(total, { readonly: true });
         bottom.after(box);          // above difficulty and roll button
         // the "Bonus Dice: 1" tag says the same as the box
         bottom.querySelectorAll(".tag").forEach((n) => {
@@ -602,25 +621,10 @@ Hooks.once("ready", () => {
       const old = range?.closest(".bonus-penalty-selector");
       if (!range || !old) return;
       const lo = clamp(-2 + mods), hi = clamp(2 + mods);   // reachable with the manual -2 … +2
-      const box = mk("div", "cc-dice-box");
-      const row = mk("div", "cc-dice-row");
-      for (let v = -2; v <= 2; v++) {
-        const col = mk("span", "cc-dice-col" + (v === total ? " cc-on" : "")
-          + (v < lo || v > hi ? " cc-dim" : ""));
-        col.dataset.v = v;
-        if (v < lo || v > hi) col.dataset.tooltip = "Change the options above to reach this";
-        col.innerHTML = `<span class="cc-dice">${DIE.repeat(Math.abs(v) || 1)}</span>`
-          + `<span class="cc-dice-num">${sign(v)}${Math.abs(v)}</span>`;
-        row.append(col);
-      }
-      const track = mk("div", "cc-dice-track");
-      const thumb = mk("div", "cc-dice-thumb");
-      thumb.style.left = `${25 * (total + 2)}%`;
-      thumb.dataset.v = total;
-      track.append(thumb);
+      const { box, row } = diceBox(total, { dimBelow: lo, dimAbove: hi, tip: "Change the options above to reach this" });
       if (old.previousElementSibling?.matches("label")) old.previousElementSibling.classList.add("cc-hide");
       old.before(box);
-      box.append(row, track, range);                // range stays the system's input
+      box.append(range);                            // range stays the system's input
       old.classList.add("cc-hide");
       range.style.setProperty("pointer-events", "none", "important");
       // "Bonus Dice: 3" tag for surplus dice
@@ -846,7 +850,7 @@ Hooks.once("ready", () => {
     const DEALS = /^(.+?)\s+deals\s+(.+?)\s+with\s+(.+)$/i;
     const normTxt = (n) => n.textContent.trim().replace(/\s+/g, " ");
     const takesHit = (n) => TAKES.test(normTxt(n)) || DEALS.test(normTxt(n));
-    const takesLine = first ? null
+    const takesLine = (first || isAttack || isPostAttack || isDefense) ? null
       : [...el.querySelectorAll(".message-content *")]
         .find((n) => takesHit(n) && ![...n.children].some(takesHit));
     // takes[1] = target (TAKES) or attacker (DEALS), takes[2] = damage formula
@@ -885,10 +889,10 @@ Hooks.once("ready", () => {
         head.dataset.ccRows = "1";
         const desc = [...head.querySelectorAll(":scope > .coc7-chat-description")];
         const label = isResponder ? "Attacker" : "Target";
-        const nameOf = (img) => {
+        const nameOf = (portrait) => {
           let a = null;
-          try { a = fromUuidSync(img.dataset.actorUuid); } catch (e) { /* ignore */ }
-          return tokenName(img.dataset.actorUuid, a?.name ?? img.dataset.tooltip ?? "");
+          try { a = fromUuidSync(portrait.dataset.actorUuid); } catch (e) { /* ignore */ }
+          return tokenName(portrait.dataset.actorUuid, a?.name ?? portrait.dataset.tooltip ?? "");
         };
 
         // No target selected -> "None" + the mystery man
@@ -968,9 +972,9 @@ Hooks.once("ready", () => {
           head.replaceChildren(titleRow, tRow, ...desc);
         } else {
           // Old layout (damage cards, defender cards)
-          const row = (img, text, cls) => {
+          const row = (image, text, cls) => {
             const r = mk("div", `cc-row ${cls}`);
-            r.append(img, mk("span", "cc-row-text", text));   // move the original <img>, so its click handlers survive
+            r.append(image, mk("span", "cc-row-text", text));   // move the original <img>, so its click handlers survive
             return r;
           };
           head.replaceChildren(
@@ -1198,33 +1202,12 @@ Hooks.once("ready", () => {
                && !old.parentElement.querySelector("button")) old = old.parentElement;
 
         // Build the box
-        const DIE = '<i class="fa-solid fa-dice-d10"></i>';
-        const box = document.createElement("div");
-        box.className = "cc-dice-box";
-        const row = document.createElement("div");
-        row.className = "cc-dice-row";
-        for (let v = min; v <= max; v++) {
-          const col = document.createElement("span");
-          col.className = "cc-dice-col" + (v === total ? " cc-on" : "")
-            + (v < min + nOn ? " cc-dim" : "");   // not reachable while Outnumbered/Surprised are on
-          col.dataset.v = v;
-          if (v < min + nOn) col.dataset.tooltip = "Switch off Outnumbered / Surprised to go lower";
-          col.innerHTML = `<span class="cc-dice">${DIE.repeat(Math.abs(v) || 1)}</span>`
-            + `<span class="cc-dice-num">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}</span>`;
-          row.append(col);
-        }
+        const { box, row } = diceBox(total, { min, max, dimBelow: min + nOn,   // not reachable while Outnumbered/Surprised are on
+          tip: "Switch off Outnumbered / Surprised to go lower" });
         old.before(box);
         range.value = total;            // thumb shows the total (visual only, no event)
-        // Own track + thumb, positioned exactly under the column centers.
         // The native slider stays in the DOM (hidden) so the system still gets its events.
-        const track = document.createElement("div");
-        track.className = "cc-dice-track";
-        const thumb = document.createElement("div");
-        thumb.className = "cc-dice-thumb";
-        thumb.style.left = `${(100 * (total - min)) / (max - min)}%`;
-        thumb.dataset.v = total;   // the CSS colors the thumb outline like the dice of this value
-        track.append(thumb);
-        box.append(row, track, range);
+        box.append(range);
         range.style.setProperty("pointer-events", "none", "important");   // the box handles all clicks
 
         // Roll button: "Roll attack ◆◆ + ◆" like in the roll dialog
@@ -1476,12 +1459,15 @@ Hooks.once("ready", () => {
       chatOpposedMessageNew: "CoC7ChatOpposedMessage", chatOpposedMessageJoin: "CoC7ChatOpposedMessage"
     };
     let requests = [];
-    game.socket.on("system.CoC7", (data) => {
+    if (window._cocSocketHandler) game.socket.off("system.CoC7", window._cocSocketHandler);
+    window._cocSocketHandler = (data) => {
       // A request that arrives over the socket always comes from another user
       if (data?.listener !== game.user.id || !CARD_OF[data.type]) return;
       requests.push({ as: CARD_OF[data.type], time: Date.now() });
-    });
-    Hooks.on("preCreateChatMessage", (message, data, options, userId) => {
+    };
+    game.socket.on("system.CoC7", window._cocSocketHandler);
+    if (window._cocMarkHook) Hooks.off("preCreateChatMessage", window._cocMarkHook);
+    window._cocMarkHook = Hooks.on("preCreateChatMessage", (message, data, options, userId) => {
       if (userId !== game.user.id) return;
       requests = requests.filter((r) => Date.now() - r.time < 15000);
       const i = requests.findIndex((r) => r.as === message.flags?.CoC7?.load?.as);
@@ -1495,7 +1481,8 @@ Hooks.once("ready", () => {
   // correctly, but a single shot or burst is still capped at min(ammo, bullets). With 0 ammo a hit has
   // 0 bullets and "Roll damage" does nothing. When the card is saved, raise such a shot to the bullets it
   // normally fires (1, or the weapon's burst size). The weapon's ammo is not touched.
-  Hooks.on("preUpdateChatMessage", (message, changes) => {
+  if (window._cocAmmoHook) Hooks.off("preUpdateChatMessage", window._cocAmmoHook);
+  window._cocAmmoHook = Hooks.on("preUpdateChatMessage", (message, changes) => {
     if (!disregardAmmo()) return;
     const get = (k) => foundry.utils.getProperty(changes, `flags.CoC7.load.${k}`)
       ?? changes[`flags.CoC7.load.${k}`] ?? message.flags?.CoC7?.load?.[k];
