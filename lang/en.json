@@ -33,6 +33,12 @@
     "outOfAmmoReload": "Out of ammo: select Reloading a shot, or reload the weapon",
     "changeOptions": "Change the options above to reach this",
     "switchOffOutnumbered": "Switch off Outnumbered / Surprised to go lower",
-    "raised": "(raised: {count} penalty dice)"
+    "raised": "(raised: {count} penalty dice)",
+    "settings": {
+      "empowerment": {
+        "name": "Player empowerment",
+        "hint": "Players can make combined rolls without a connected Keeper and choose Any or All before rolling. The Keeper can change it as long as the card is open. They can also set the modifier buttons on their own melee and ranged attacks (the dice slider stays with the Keeper)."
+      }
+    }
   }
 }
