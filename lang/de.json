@@ -37,7 +37,7 @@
     "settings": {
       "empowerment": {
         "name": "Player Empowerment",
-        "hint": "Spieler können kombinierte Proben ohne verbundenen SL durchführen und vor dem Wurf festlegen, ob eine oder alle Proben gelingen müssen. Der SL kann das ändern, solange die Karte offen ist. Außerdem können sie die Modifikator-Buttons ihrer eigenen Nah- und Fernkampfangriffe setzen (der Würfel-Regler bleibt beim SL)."
+        "hint": "Spieler können kombinierte Proben ohne verbundenen SL durchführen und vor dem Wurf festlegen, ob eine oder alle Proben gelingen müssen. Der SL kann das ändern, solange die Karte offen ist. Außerdem können sie die Modifikator-Buttons ihrer eigenen Nah- und Fernkampfangriffe setzen und, solange ein SL verbunden ist, den Würfel-Regler auf ihren eigenen Kampfkarten benutzen."
       }
     }
   }
