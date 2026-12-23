@@ -434,6 +434,28 @@ Hooks.once("ready", () => {
     return true;
   };
 
+  // White symbol on a transparent background (like CoC7's item icons)? Judged by the pixels, so that
+  // coloured or dark custom images stay as they are. Anything that can't be read stays as it is too.
+  const isWhiteSymbol = (img) => {
+    try {
+      const size = 32;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, size, size);
+      const data = ctx.getImageData(0, 0, size, size).data;
+      let clear = 0, visible = 0, white = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 32) { clear++; continue; }
+        visible++;
+        if (Math.min(data[i], data[i + 1], data[i + 2]) > 200) white++;
+      }
+      return clear > size * size * 0.2 && visible > 0 && white / visible > 0.95;
+    } catch (e) {
+      return false;   // e.g. an image from another server without CORS
+    }
+  };
+
   // Spell and book cards: the item's image and name as a title. CoC7 doesn't store the item on the
   // message, so it is found by its name among the speaker's spells and books.
   const addItemTitle = (el, message, load) => {
@@ -450,6 +472,7 @@ Hooks.once("ready", () => {
     const head = document.createElement("div");
     head.className = "cc-item-head";
     const img = document.createElement("img");
+    img.addEventListener("load", () => img.classList.toggle("cc-white-symbol", isWhiteSymbol(img)));
     img.src = item.img;
     img.alt = "";
     const name = document.createElement("span");
