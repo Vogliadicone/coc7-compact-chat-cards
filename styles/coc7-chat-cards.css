@@ -1290,3 +1290,6 @@
 .chat-message.cc-item-card .coc7-table .coc7-row > div:last-child:not(:first-child) {
   font-weight: 700;
 }
+.chat-message .cc-item-head img.cc-white-symbol {
+  filter: brightness(0) opacity(0.6);   /* same look as the weapon icons */
+}
