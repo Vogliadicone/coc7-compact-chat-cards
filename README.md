@@ -1,15 +1,26 @@
 # CoC7 Compact Chat Cards
 
-A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the [Call of Cthulhu 7th Edition system](https://github.com/Miskatonic-Investigative-Society/CoC7-FoundryVTT) cleaner and more compact. The module mainly changes the appearance of the cards and how they're laid out. The system’s data and workflows remain unchanged.
+A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the [Call of Cthulhu 7th Edition system](https://github.com/Miskatonic-Investigative-Society/CoC7-FoundryVTT) cleaner and more compact. The module mainly changes the appearance of the cards and how they're laid out. The system’s data and workflows remain unchanged. Exceptions are listed under Features (ammo reload, automatic Sanity step, Player empowerment)
 
 **Features**
 - Restyled cards for skill, combined, opposed, combat and damage rolls
 - Clickable dice boxes for bonus and penalty dice, also in the roll dialog
-- Card headers with the token image and player color
+- Card headers with the actor or token image and player color
 - Adds a ‘Reloading a shot’ button on ranged attack cards sets the weapon's ammo to 1 so the shot can be fired. Toggle it off and the ammo goes back to 0.
 - Respects the CoC7 setting ‘Disregard ammo count’: with it enabled, a single shot or burst with 0 ammo hits and rolls damage normally. The weapon's ammo is not changed.
 - Sanity checks: after a failed roll the card goes straight to the Sanity loss (the ‘Involuntary action performed’ step is pressed automatically while a GM is connected).
 <img width="3322" height="1869" alt="IMG_1823" src="https://github.com/user-attachments/assets/57235cb8-b460-4bb4-9a82-ae88a3033eaa" />
+
+## Usage
+
+This module follows two settings of the CoC7 system. Please check them after installing (**Game Settings → Call of Cthulhu 7th Edition**):
+
+- **Use token image** (default: disabled): when this option is enabled, the module shows the token images on all chat cards (instead of the actor images).
+- **Disregard Ammo count** (default: disbaled): when this option is enabled, an empty weapon can be fired and ‘Reloading a shot’ doesn't change the weapon's ammo.
+
+The module has one setting (**Game Settings → CoC7 compact chat cards**):
+
+- **Player empowerment** (default: disabled): when this option is enabled, players can make combined rolls without a connected GM and choose ‘Any’ or ‘All’ before rolling. They can also set the modifiers on their own melee and ranged attacks. The dice slider and ‘Automatic success’ stay with the GM.
 
 ## Requirements
 
@@ -30,6 +41,10 @@ Then enable the module in your world under **Manage Modules**.
 ## Issues
 
 If a chat card isn't displayed correctly, or if you would like me to add another language, please [open an issue](https://github.com/Vogliadicone/coc7-compact-chat-cards/issues).
+
+## AI Usage Disclaimer
+
+This module has been developed with the help of AI (Claude). The code has been reviewed and tested by me.
 
 ## License
 
