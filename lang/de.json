@@ -33,6 +33,12 @@
     "outOfAmmoReload": "Keine Munition: „Schuss nachladen“ wählen oder Waffe nachladen",
     "changeOptions": "Ändere die Optionen oben, um diesen Wert zu erreichen",
     "switchOffOutnumbered": "Schalte „In der Unterzahl“ / „Überrascht“ aus, um niedriger zu gehen",
-    "raised": "(erhöht: {count} Strafwürfel)"
+    "raised": "(erhöht: {count} Strafwürfel)",
+    "settings": {
+      "empowerment": {
+        "name": "Player Empowerment",
+        "hint": "Spieler können kombinierte Proben ohne verbundenen SL durchführen und vor dem Wurf festlegen, ob eine oder alle Proben gelingen müssen. Der SL kann das ändern, solange die Karte offen ist. Außerdem können sie die Modifikator-Buttons ihrer eigenen Nah- und Fernkampfangriffe setzen (der Würfel-Regler bleibt beim SL)."
+      }
+    }
   }
 }
