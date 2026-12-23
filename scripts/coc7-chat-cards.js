@@ -31,6 +31,43 @@ for (const hook of ["createSetting", "updateSetting"]) {
 
 const empowered = () => !!game.settings.get(MODULE_ID, "playerEmpowerment");
 
+// Player empowerment: the dice slider on combat cards. CoC7 only lets the Keeper's client change it,
+// so a player's choice is sent to the Keeper's client, which sets CoC7's own slider there.
+const SOCKET = `module.${MODULE_ID}`;
+const COMBAT_CARDS = ["CoC7ChatCombatMelee", "CoC7ChatCombatRanged"];
+
+function setupPlayerSlider() {
+  // A Keeper connects or leaves: redraw, so the players' sliders are (un)locked
+  Hooks.on("userConnected", (user) => {
+    if (user.isGM && !game.user.isGM && empowered()) redrawChat();
+  });
+
+  game.socket.on(SOCKET, async (data, senderId) => {
+    if (data?.type !== "slider" || !empowered() || game.users.activeGM?.id !== game.user.id) return;
+    const user = game.users.get(senderId ?? data.userId);
+    const message = game.messages.get(data.messageId);
+    const load = message?.flags?.CoC7?.load;
+    const value = Number(data.value);
+    if (!user || !COMBAT_CARDS.includes(load?.as) || !Number.isInteger(value) || Math.abs(value) > 2) return;
+    let actor = null;
+    try { actor = fromUuidSync(load.actorUuid ?? load.attackerUuid); } catch (e) { /* ignore */ }
+    if (!(actor?.actor ?? actor)?.testUserPermission?.(user, "OWNER")) return;
+
+    const selector = load.as === "CoC7ChatCombatRanged"
+      ? `.ranged-targets-option[data-offset="${Number(data.offset)}"] input[type="range"]`
+      : 'input[type="range"]';
+    let range = document.querySelector(`.chat-message[data-message-id="${message.id}"]`)?.querySelector(selector);
+    if (!range) {   // card not on the Keeper's screen: render it, CoC7 then adds its listeners
+      const html = await message.renderHTML();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      range = html.querySelector(selector);
+    }
+    if (!range) return;   // already rolled: no slider any more
+    range.value = value;
+    range.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
 // Player empowerment: combined rolls are created on the player's own client, with or without a Keeper.
 // The card itself is still built by CoC7 (its own socket handler), so the rules are unchanged.
 function setupPlayerCombinedRolls() {
@@ -147,6 +184,7 @@ function setupPlayerCombinedRolls() {
 // and the canvas (token names and images) is available.
 Hooks.once("ready", () => {
   setupPlayerCombinedRolls();
+  setupPlayerSlider();
 
   // CoC7 world setting "Disregard ammo count": the weapon may be fired with 0 ammo
   const disregardAmmo = () => {
@@ -395,7 +433,7 @@ Hooks.once("ready", () => {
 
   // Player empowerment: give the attacker's player the Keeper's modifier buttons on melee and ranged
   // cards. CoC7 removes or disables them, so they are restored from the stored card content; CoC7 then
-  // binds its own click handlers to them. The dice slider and "Automatic success" stay with the Keeper.
+  // binds its own click handlers to them. "Automatic success" stays with the Keeper.
   const restoreModifiers = (el, message, load) => {
     if (game.user.isGM || !empowered()) return false;
     if (!["CoC7ChatCombatMelee", "CoC7ChatCombatRanged"].includes(load?.as)) return false;
@@ -434,28 +472,6 @@ Hooks.once("ready", () => {
     return true;
   };
 
-  // White symbol on a transparent background (like CoC7's item icons)? Judged by the pixels, so that
-  // coloured or dark custom images stay as they are. Anything that can't be read stays as it is too.
-  const isWhiteSymbol = (img) => {
-    try {
-      const size = 32;
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = size;
-      const ctx = canvas.getContext("2d", { willReadFrequently: true });
-      ctx.drawImage(img, 0, 0, size, size);
-      const data = ctx.getImageData(0, 0, size, size).data;
-      let clear = 0, visible = 0, white = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] < 32) { clear++; continue; }
-        visible++;
-        if (Math.min(data[i], data[i + 1], data[i + 2]) > 200) white++;
-      }
-      return clear > size * size * 0.2 && visible > 0 && white / visible > 0.95;
-    } catch (e) {
-      return false;   // e.g. an image from another server without CORS
-    }
-  };
-
   // Spell and book cards: the item's image and name as a title. CoC7 doesn't store the item on the
   // message, so it is found by its name among the speaker's spells and books.
   const addItemTitle = (el, message, load) => {
@@ -472,7 +488,6 @@ Hooks.once("ready", () => {
     const head = document.createElement("div");
     head.className = "cc-item-head";
     const img = document.createElement("img");
-    img.addEventListener("load", () => img.classList.toggle("cc-white-symbol", isWhiteSymbol(img)));
     img.src = item.img;
     img.alt = "";
     const name = document.createElement("span");
@@ -487,7 +502,7 @@ Hooks.once("ready", () => {
   // --- Ranged attack card (CoC7ChatCombatRanged) ---
   // The system's own buttons and slider stay in the DOM: the new controls only click / drive them,
   // so all rules and updates are still handled by CoC7.
-  const styleRanged = (el, load, cardId, canModify) => {
+  const styleRanged = (el, load, cardId, canModify, canSlide) => {
     const content = el.querySelector(".message-content");
     const head = content?.querySelector(".coc7-chat-header");
     if (!head || head.dataset.ccRows) return;
@@ -883,7 +898,7 @@ Hooks.once("ready", () => {
       if (!range || !old) return;
       const lo = clamp(-2 + mods), hi = clamp(2 + mods);   // reachable with the manual -2 … +2
       const { box, row } = diceBox(total,
-        { dimBelow: lo, dimAbove: hi, tip: T("changeOptions"), readonly: !game.user.isGM });
+        { dimBelow: lo, dimAbove: hi, tip: T("changeOptions"), readonly: !canSlide });
       if (old.previousElementSibling?.matches("label")) old.previousElementSibling.classList.add("cc-hide");
       old.before(box);
       box.append(range);                            // range stays the system's input
@@ -897,7 +912,7 @@ Hooks.once("ready", () => {
         diff.append(mk("small", "", ` ${T("raised", { count: -raw })}`));
       }
 
-      if (game.user.isGM) box.addEventListener("click", (ev) => {
+      if (canSlide) box.addEventListener("click", (ev) => {
         const cols = [...row.children].map((c) => {
           const r = c.getBoundingClientRect();
           return Math.abs(ev.clientX - (r.left + r.width / 2));
@@ -905,6 +920,11 @@ Hooks.once("ready", () => {
         const want = cols.indexOf(Math.min(...cols)) - 2;
         const next = clamp(want - mods);
         if (clamp(next + mods) === total) return;
+        if (!game.user.isGM) {
+          game.socket.emit(SOCKET, { type: "slider", userId: game.user.id, messageId: cardId,
+            offset: opt.dataset.offset, value: next });
+          return;
+        }
         range.value = next;
         range.dispatchEvent(new Event("change", { bubbles: true }));
       });
@@ -1113,7 +1133,9 @@ Hooks.once("ready", () => {
     const isRanged = load?.as === "CoC7ChatCombatRanged";
     el.classList.toggle("cc-ranged", isRanged);
     const restored = restoreModifiers(el, message, load);
-    if (isRanged) styleRanged(el, load, message.id, game.user.isGM || restored);
+    // the slider needs a connected Keeper (see setupPlayerSlider)
+    const canSlide = game.user.isGM || (restored && !!game.users.activeGM);
+    if (isRanged) styleRanged(el, load, message.id, game.user.isGM || restored, canSlide);
 
     // --- Combat cards: the first portrait in the body duplicates the header avatar ---
     // (not on sanity cards: there the first image is the creature)
@@ -1550,7 +1572,7 @@ Hooks.once("ready", () => {
 
         // Build the box
         const { box, row } = diceBox(total, { min, max, dimBelow: min + nOn,   // not reachable while Outnumbered/Surprised are on
-          tip: T("switchOffOutnumbered"), readonly: !game.user.isGM });
+          tip: T("switchOffOutnumbered"), readonly: !canSlide });
         old.before(box);
         range.value = total;            // thumb shows the total (visual only, no event)
         // The native slider stays in the DOM (hidden) so the system still gets its events.
@@ -1580,7 +1602,7 @@ Hooks.once("ready", () => {
 
         // Click anywhere in the box -> nearest value. Outnumbered/Surprised are
         // subtracted, so the total stays at the chosen value (max +2).
-        if (game.user.isGM) box.addEventListener("click", (ev) => {
+        if (canSlide) box.addEventListener("click", (ev) => {
           let best = 0, bestDist = Infinity;
           [...row.children].forEach((c, i) => {
             const r = c.getBoundingClientRect();
@@ -1590,6 +1612,10 @@ Hooks.once("ready", () => {
           const want = min + best;
           const next = clamp(want - nOn);
           if (next === current) return;   // already selected: no redundant system update
+          if (!game.user.isGM) {   // the card is redrawn once the Keeper's client has saved it
+            game.socket.emit(SOCKET, { type: "slider", userId: game.user.id, messageId: message.id, value: next });
+            return;
+          }
           current = next;
           range.value = next;
           range.dispatchEvent(new Event("input", { bubbles: true }));
