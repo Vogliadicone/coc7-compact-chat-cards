@@ -18,7 +18,7 @@ This module follows two settings of the CoC7 system. Please check them after ins
 - **Use token image** (default: disabled): when this option is enabled, the module shows the token images on all chat cards (instead of the actor images).
 - **Disregard Ammo count** (default: disbaled): when this option is enabled, an empty weapon can be fired and ‘Reloading a shot’ doesn't change the weapon's ammo.
 
-The module has one setting (**Game Settings → CoC7 compact chat cards**):
+The module has one setting (**Game Settings → CoC7 Compact Chat Cards**):
 
 - **Player empowerment** (default: disabled): when this option is enabled, players can make combined rolls without a connected GM and choose ‘Any’ or ‘All’ before rolling. They can also set the modifiers on their own melee and ranged attacks. The dice slider and ‘Automatic success’ stay with the GM.
 
