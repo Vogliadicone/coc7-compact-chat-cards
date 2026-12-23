@@ -1,9 +1,153 @@
 // CoC7 Compact Chat Cards
 const MODULE_ID = "coc7-compact-chat-cards";
 
+// --- World settings (Keeper only) ---
+const redrawChat = async () => {
+  for (const message of game.messages.contents) {
+    if (!document.querySelector(`.chat-message[data-message-id="${message.id}"]`)) continue;
+    await ui.chat.updateMessage(message);
+  }
+};
+
+Hooks.once("init", () => {
+  game.settings.register(MODULE_ID, "playerEmpowerment", {
+    name: "COC7CCC.settings.empowerment.name",
+    hint: "COC7CCC.settings.empowerment.hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: redrawChat
+  });
+});
+
+// CoC7's world setting "Use token image": on = token images in the chat cards, off = actor images
+const useTokenImage = () => !!game.settings.get("CoC7", "useToken");
+for (const hook of ["createSetting", "updateSetting"]) {
+  Hooks.on(hook, (setting) => {
+    if (setting.key === "CoC7.useToken" && game.ready) redrawChat();
+  });
+}
+
+const empowered = () => !!game.settings.get(MODULE_ID, "playerEmpowerment");
+
+// Player empowerment: combined rolls are created on the player's own client, with or without a Keeper.
+// The card itself is still built by CoC7 (its own socket handler), so the rules are unchanged.
+function setupPlayerCombinedRolls() {
+  if (game.user.isGM) return;
+  const LOCAL = "cc-local";   // stands in for the Keeper while none is connected
+  const NEW = "chatCombinedMessageNew";
+  const JOIN = "chatCombinedMessageJoin";
+
+  // CoC7 only sends its request if it finds a connected Keeper
+  const find = game.users.find;
+  game.users.find = function (...args) {
+    const found = find.apply(this, args);
+    if (found || !empowered() || !new Error().stack?.includes("requestKeeperAction")) return found;
+    return { id: LOCAL };
+  };
+
+  const createLocal = (config) => {
+    for (const handler of game.socket.listeners("system.CoC7")) {
+      handler({ type: NEW, config, listener: game.user.id });
+    }
+  };
+
+  // Same format as CoC7's roll strings: "actorUuid#type#key#modifiers"
+  const parseRoll = (text) => {
+    const m = text.match(/^([^#]+)#(attribute|characteristic|item|skill)#([^#]+)(?:#(.*))?$/);
+    if (!m) return null;
+    const mods = (m[4] ?? "").toLowerCase().split("#");
+    const difficulty = mods.find((x) => /^\d+$/.test(x));
+    let level = game.settings.get("CoC7", "defaultCheckDifficulty") === "unknown" ? -1 : 1;
+    if (difficulty !== undefined) level = difficulty === "0" ? -1 : Number(difficulty);
+    return {
+      actorUuid: m[1],
+      roll: {
+        type: m[2], key: m[3], difficulty: level,
+        poolModifier: parseInt(mods.find((x) => /^[+-]\d+$/.test(x)) ?? 0, 10),
+        pushing: mods.includes("p"), flatDiceModifier: 0, flatThresholdModifier: 0
+      }
+    };
+  };
+
+  // The newest combined card of this actor that is still waiting for its roll
+  const openCard = (actorUuid) => {
+    const message = game.messages.contents.filter((x) => {
+      const load = x.flags?.CoC7?.load;
+      return load?.as === "CoC7ChatCombinedMessage" && load.cardOpen
+        && load.actorUuids?.every((u) => u === actorUuid);
+    }).at(-1);
+    if (!message || Date.now() - message.timestamp > 86400000) return null;
+    return message.content.includes('data-action="rollActor"') ? message : null;
+  };
+
+  const join = (options) => {
+    const groups = new Map();
+    for (const parsed of options.rollRequisites.map(parseRoll)) {
+      if (!parsed) return ui.notifications.warn("CoC7.Errors.UnparsableRoll", { localize: true });
+      if (!groups.has(parsed.actorUuid)) groups.set(parsed.actorUuid, []);
+      groups.get(parsed.actorUuid).push(parsed.roll);
+    }
+    for (const [actorUuid, added] of groups) {
+      let old = openCard(actorUuid);
+      if (old && !old.isAuthor) old = null;
+      const load = old?.flags.CoC7.load;
+      const earlier = load?.actorRolls?.[actorUuid.replace(/\./g, "/")]?.rolls ?? [];
+      if (old) {
+        // CoC7 cannot extend the card from here: create it again with all rolls, then remove the old one
+        const hook = Hooks.on("createChatMessage", (message, opts, userId) => {
+          if (userId !== game.user.id || message.flags?.CoC7?.load?.as !== "CoC7ChatCombinedMessage") return;
+          Hooks.off("createChatMessage", hook);
+          old.delete();
+        });
+      }
+      createLocal({
+        actorRolls: {
+          [actorUuid]: {
+            build: 0, name: "-", portrait: "", playerOwnersOnline: [game.user.id],
+            rolls: [...foundry.utils.deepClone(earlier), ...added]
+          }
+        },
+        combinedFixed: load?.combinedFixed ?? false,
+        combinedType: load?.combinedType ?? "",
+        isCombat: load?.isCombat ?? options.isCombat ?? false
+      });
+    }
+  };
+
+  const emit = game.socket.emit;
+  game.socket.emit = function (event, data, ...rest) {
+    if (event === "system.CoC7" && data) {
+      const combined = data.type === NEW || data.type === JOIN;
+      if (combined && empowered()) {
+        // A card that the Keeper started and that still waits for its roll: let the Keeper add to it
+        const keepersCard = data.type === JOIN && data.listener !== LOCAL
+          && data.options.rollRequisites.some((r) => {
+            const card = openCard(r.split("#")[0]);
+            return card && !card.isAuthor;
+          });
+        if (!keepersCard) {
+          if (data.type === NEW) createLocal(data.config);
+          else join(data.options);
+          return this;
+        }
+      }
+      // Everything else still needs a real Keeper
+      if (data.listener === LOCAL) {
+        ui.notifications.error("CoC7.ErrorMissingKeeperUser", { localize: true });
+        return this;
+      }
+    }
+    return emit.call(this, event, data, ...rest);
+  };
+}
+
 // Everything starts on "ready": the card hooks then run after the hooks of the CoC7 system,
 // and the canvas (token names and images) is available.
 Hooks.once("ready", () => {
+  setupPlayerCombinedRolls();
+
   // CoC7 world setting "Disregard ammo count": the weapon may be fired with 0 ammo
   const disregardAmmo = () => {
     try { return !!game.settings.get("CoC7", "disregardAmmo"); } catch (e) { return false; }
@@ -228,10 +372,72 @@ Hooks.once("ready", () => {
     return actor.prototypeToken?.name || actor.name || fallback;
   };
 
+  // Portrait of an actor / token according to CoC7's "Use token image"
+  const portraitFor = (uuid) => {
+    let doc = null;
+    try { doc = uuid ? fromUuidSync(uuid) : null; } catch (e) { /* ignore */ }
+    const actor = doc?.documentName === "Token" ? doc.actor : doc;
+    if (actor?.documentName !== "Actor") return "";
+    if (!useTokenImage()) return actor.img;
+    const token = doc.documentName === "Token" ? doc
+      : actor.token ?? canvas.scene?.tokens.find((t) => t.actorId === actor.id);
+    const src = token?.texture?.src ?? actor.prototypeToken?.texture?.src;
+    return !src || /\.(webm|mp4|m4v)$/i.test(src) || src.includes("*") ? actor.img : src;
+  };
+  // All portraits in the card body and header (not the weapon icons)
+  const applyPortraits = (el) => {
+    el.querySelectorAll(".message-content img").forEach((img) => {
+      if (img.matches(".cc-att-icon, .left-portrait img, .cc-row-weapon img")) return;
+      const src = portraitFor(img.dataset.actorUuid ?? img.closest("[data-actor-uuid]")?.dataset.actorUuid);
+      if (src) img.setAttribute("src", src);
+    });
+  };
+
+  // Player empowerment: give the attacker's player the Keeper's modifier buttons on melee and ranged
+  // cards. CoC7 removes or disables them, so they are restored from the stored card content; CoC7 then
+  // binds its own click handlers to them. The dice slider and "Automatic success" stay with the Keeper.
+  const restoreModifiers = (el, message, load) => {
+    if (game.user.isGM || !empowered()) return false;
+    if (!["CoC7ChatCombatMelee", "CoC7ChatCombatRanged"].includes(load?.as)) return false;
+    let attacker = null;
+    try { attacker = fromUuidSync(load.actorUuid ?? load.attackerUuid); } catch (e) { /* ignore */ }
+    if (!(attacker?.actor ?? attacker)?.isOwner) return false;
+
+    const stored = document.createElement("template");
+    stored.innerHTML = message.content;
+    const mark = (node) => node.querySelectorAll("button[data-action]").forEach((b) => {
+      b.disabled = false;
+      b.dataset.ccRestored = "1";
+    });
+
+    if (load.as === "CoC7ChatCombatMelee") {
+      // only the attacker's card before the roll has these
+      const pool = [...el.querySelectorAll("button[data-action='togglePoolKey']")];
+      pool.forEach((b) => { b.disabled = false; b.dataset.ccRestored = "1"; });
+      return true;
+    }
+
+    el.querySelectorAll(".ranged-targets-option").forEach((opt) => {
+      const source = stored.content
+        .querySelector(`.ranged-targets-option[data-offset="${opt.dataset.offset}"] > .keeper-only-block`);
+      if (!source) return;
+      // talent links are not modifiers (and could tell about the target)
+      source.querySelectorAll(".coc7-card-buttons").forEach((group) => {
+        if (group.querySelector("button")) return;
+        if (group.previousElementSibling?.matches("label")) group.previousElementSibling.remove();
+        group.remove();
+      });
+      mark(source);
+      opt.querySelector(":scope > .keeper-only-block")?.remove();
+      opt.querySelector(":scope > .coc7-tags")?.before(source);
+    });
+    return true;
+  };
+
   // --- Ranged attack card (CoC7ChatCombatRanged) ---
   // The system's own buttons and slider stay in the DOM: the new controls only click / drive them,
   // so all rules and updates are still handled by CoC7.
-  const styleRanged = (el, load, cardId) => {
+  const styleRanged = (el, load, cardId, canModify) => {
     const content = el.querySelector(".message-content");
     const head = content?.querySelector(".coc7-chat-header");
     if (!head || head.dataset.ccRows) return;
@@ -393,6 +599,7 @@ Hooks.once("ready", () => {
       } else {
         const img = mk("img", "cc-att-portrait");
         img.src = (t?.uuid && t.img) || "icons/svg/mystery-man-black.svg";
+        if (t?.uuid) img.dataset.actorUuid = t.uuid;
         row.append(img);
       }
       return row;
@@ -515,7 +722,7 @@ Hooks.once("ready", () => {
       const bottom = opt.querySelector(":scope > .coc7-tags");
       const diffTag = bottom?.querySelector(":scope > span.tag");
       const diff = diffTag ? mk("div", "cc-diff-box", diffTag.textContent.trim()) : null;
-      if (game.user.isGM) bottom?.classList.add("cc-hide");
+      if (canModify) bottom?.classList.add("cc-hide");
       else diffTag?.classList.add("cc-hide");
       const keeper = opt.querySelector(":scope > .keeper-only-block");
       if (diff) bottom.after(diff);
@@ -564,7 +771,7 @@ Hooks.once("ready", () => {
         });
         return;
       }
-      if (!game.user.isGM || !keeper) return;
+      if (!canModify || !keeper) return;
 
       // Range dropdown. Its entries ARE the system's buttons: CoC7 reads event.currentTarget after
       // an await, which only works for real clicks, not for a scripted button.click().
@@ -625,7 +832,8 @@ Hooks.once("ready", () => {
       const old = range?.closest(".bonus-penalty-selector");
       if (!range || !old) return;
       const lo = clamp(-2 + mods), hi = clamp(2 + mods);   // reachable with the manual -2 … +2
-      const { box, row } = diceBox(total, { dimBelow: lo, dimAbove: hi, tip: T("changeOptions") });
+      const { box, row } = diceBox(total,
+        { dimBelow: lo, dimAbove: hi, tip: T("changeOptions"), readonly: !game.user.isGM });
       if (old.previousElementSibling?.matches("label")) old.previousElementSibling.classList.add("cc-hide");
       old.before(box);
       box.append(range);                            // range stays the system's input
@@ -639,7 +847,7 @@ Hooks.once("ready", () => {
         diff.append(mk("small", "", ` ${T("raised", { count: -raw })}`));
       }
 
-      box.addEventListener("click", (ev) => {
+      if (game.user.isGM) box.addEventListener("click", (ev) => {
         const cols = [...row.children].map((c) => {
           const r = c.getBoundingClientRect();
           return Math.abs(ev.clientX - (r.left + r.width / 2));
@@ -722,11 +930,42 @@ Hooks.once("ready", () => {
       const t = actor.token ?? canvas.scene?.tokens.find((tk) => tk.actorId === actor.id);
       img = t?.texture?.src ?? actor.prototypeToken?.texture?.src;
     }
-    if (!img || /\.(webm|mp4|m4v)$/i.test(img) || img.includes("*")) img = actor?.img;
+    if (!img || /\.(webm|mp4|m4v)$/i.test(img) || img.includes("*")
+        || !useTokenImage()) img = actor?.img;
 
     // --- Opposed roll card: no speaker, portraits are shown in the body ---
     // Combined roll card: same row markup, but one actor -> it gets the normal card header instead
     const isCombined = load?.as === "CoC7ChatCombinedMessage";
+    // Player empowerment: the player who created the card picks "Any" / "All" himself, but only until
+    // the dice are rolled. Afterwards only the Keeper can change it (CoC7's own buttons).
+    if (isCombined && !game.user.isGM && empowered() && message.isAuthor && load.cardOpen
+        && !load.combinedFixed
+        && (!load.combinedType || el.querySelector("button[data-action='rollActor']"))) {
+      el.querySelectorAll("button[data-set='combinedType']").forEach((b) => b.parentElement.remove());
+      const strip = document.createElement("div");
+      strip.className = "coc7-card-buttons flexrow";
+      for (const [value, key] of [["any", "CoC7.Any"], ["all", "CoC7.All"]]) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.set = "combinedType";
+        b.textContent = L(key);
+        b.classList.toggle("switched-on", load.combinedType === value);
+        b.addEventListener("click", () => {
+          const box = document.createElement("template");
+          box.innerHTML = message.content;
+          box.content.querySelectorAll("button[data-set='combinedType']").forEach((x) =>
+            x.classList.toggle("switched-on", x.dataset.value === value));
+          message.update({
+            content: box.innerHTML,
+            flavor: `${L("CoC7.CombinedRollCard")} (${L(key)})`,
+            "flags.CoC7.load.combinedType": value
+          });
+        });
+        strip.append(b);
+      }
+      el.querySelector(".coc7-group-actor-roll")?.before(strip);
+    }
+
     const first = isCombined ? null
       : (el.querySelector(".coc7-group-actor-roll.attacker")
         ?? el.querySelector(".coc7-group-actor-roll"));
@@ -823,7 +1062,8 @@ Hooks.once("ready", () => {
 
     const isRanged = load?.as === "CoC7ChatCombatRanged";
     el.classList.toggle("cc-ranged", isRanged);
-    if (isRanged) styleRanged(el, load, message.id);
+    const restored = restoreModifiers(el, message, load);
+    if (isRanged) styleRanged(el, load, message.id, game.user.isGM || restored);
 
     // --- Combat cards: the first portrait in the body duplicates the header avatar ---
     // (not on sanity cards: there the first image is the creature)
@@ -902,6 +1142,7 @@ Hooks.once("ready", () => {
         name.className = "cc-att-targettext";
         name.textContent = tokenName(load.sourceUuid, creature.dataset.tooltip ?? "");
         creature.classList.add("cc-att-portrait");
+        if (load.sourceUuid) creature.dataset.actorUuid ??= load.sourceUuid;
         delete creature.dataset.tooltip;   // the name is written next to it
         row.append(name, creature);        // the original <img>, so its click handler survives
         head.replaceChildren(row);
@@ -1259,7 +1500,7 @@ Hooks.once("ready", () => {
 
         // Build the box
         const { box, row } = diceBox(total, { min, max, dimBelow: min + nOn,   // not reachable while Outnumbered/Surprised are on
-          tip: T("switchOffOutnumbered") });
+          tip: T("switchOffOutnumbered"), readonly: !game.user.isGM });
         old.before(box);
         range.value = total;            // thumb shows the total (visual only, no event)
         // The native slider stays in the DOM (hidden) so the system still gets its events.
@@ -1289,7 +1530,7 @@ Hooks.once("ready", () => {
 
         // Click anywhere in the box -> nearest value. Outnumbered/Surprised are
         // subtracted, so the total stays at the chosen value (max +2).
-        box.addEventListener("click", (ev) => {
+        if (game.user.isGM) box.addEventListener("click", (ev) => {
           let best = 0, bestDist = Infinity;
           [...row.children].forEach((c, i) => {
             const r = c.getBoundingClientRect();
@@ -1518,6 +1759,12 @@ Hooks.once("ready", () => {
         blk.classList.add("cc-hide");
       });
     }
+
+    applyPortraits(el);
+    // CoC7 only listens to a button if its parent names an actor this user owns (set after all moves)
+    el.querySelectorAll("button[data-cc-restored]").forEach((b) => {
+      b.parentElement.dataset.actorUuid = load.actorUuid ?? load.attackerUuid;
+    });
   });
 })();
 
