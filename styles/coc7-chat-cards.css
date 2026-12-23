@@ -1261,3 +1261,32 @@
   padding: 2px 8px !important;
   line-height: 1.2 !important;
 }
+
+/* --- Spell and book cards: item title, values in the tables right-aligned --- */
+.chat-message .cc-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 1.15em;
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1.2;
+  text-align: left;
+}
+.chat-message .cc-item-head img {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  object-fit: cover;
+  border: 0;
+  border-radius: 4px;
+}
+.chat-message.cc-item-card .coc7-table .coc7-row > div:last-child:not(:first-child),
+.chat-message.cc-item-card .coc7-table .coc7-header > div:last-child:not(:first-child) {
+  text-align: right;
+  padding-right: 8px;
+}
+.chat-message.cc-item-card .coc7-table .coc7-row > div:last-child:not(:first-child) {
+  font-weight: 700;
+}
