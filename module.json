@@ -2,7 +2,7 @@
   "id": "coc7-compact-chat-cards",
   "title": "CoC7 Compact Chat Cards",
   "description": "Compact, restyled chat cards and roll dialog for Call of Cthulhu 7th Edition.",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "authors": [
     {
       "name": "Vogliadicone"
@@ -24,6 +24,7 @@
       }
     ]
   },
+  "socket": true,
   "esmodules": [
     "scripts/coc7-chat-cards.js"
   ],
@@ -47,6 +48,6 @@
   ],
   "url": "https://github.com/Vogliadicone/coc7-compact-chat-cards",
   "manifest": "https://github.com/Vogliadicone/coc7-compact-chat-cards/releases/latest/download/module.json",
-  "download": "https://github.com/Vogliadicone/coc7-compact-chat-cards/releases/download/v1.0.16/coc7-compact-chat-cards.zip",
+  "download": "https://github.com/Vogliadicone/coc7-compact-chat-cards/releases/download/v1.0.17/coc7-compact-chat-cards.zip",
   "bugs": "https://github.com/Vogliadicone/coc7-compact-chat-cards/issues"
 }
