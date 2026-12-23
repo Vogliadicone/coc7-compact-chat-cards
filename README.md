@@ -1,6 +1,6 @@
 # CoC7 Compact Chat Cards
 
-A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the [Call of Cthulhu 7th Edition system](https://github.com/Miskatonic-Investigative-Society/CoC7-FoundryVTT) cleaner and more compact. The module mainly changes the appearance of the cards and how they're laid out. The system’s data and workflows remain unchanged. Exceptions are listed under Features (ammo reload, automatic Sanity step, Player empowerment)
+A [Foundry VTT](https://foundryvtt.com/) module that makes the chat cards of the [Call of Cthulhu 7th Edition system](https://github.com/Miskatonic-Investigative-Society/CoC7-FoundryVTT) cleaner and more compact. The module mainly changes the appearance of the cards and how they're laid out. The system’s data and workflows remain unchanged. Exceptions are listed under Features (ammo reload, automatic Sanity step, Player empowerment).
 
 **Features**
 - Restyled cards for skill, combined, opposed, combat and damage rolls
@@ -21,7 +21,7 @@ The module follows two settings of the CoC7 system. Please check them after inst
 
 The module itself has just one setting (**Game Settings → CoC7 Compact Chat Cards**):
 
-- **Player empowerment** (default: disabled): when this option is enabled, players can make combined rolls without a connected GM and choose ‘Any’ or ‘All’ before rolling. They can also set the modifiers on their own melee and ranged attacks. The dice slider and ‘Automatic success’ stay with the GM.
+- **Player empowerment** (default: disabled): when this option is enabled, players can make combined rolls without a connected GM and choose ‘Any’ or ‘All’ before rolling. They can also set the modifiers on their own melee and ranged attacks. While a GM is connected, they can also use the dice slider on their own combat cards (attack and response). ‘Automatic success’ stays with the GM.
 
 ## Requirements
 
