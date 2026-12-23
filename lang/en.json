@@ -37,7 +37,7 @@
     "settings": {
       "empowerment": {
         "name": "Player empowerment",
-        "hint": "Players can make combined rolls without a connected Keeper and choose Any or All before rolling. The Keeper can change it as long as the card is open. They can also set the modifier buttons on their own melee and ranged attacks (the dice slider stays with the Keeper)."
+        "hint": "Players can make combined rolls without a connected Keeper and choose 'Any' or 'All' before rolling. The Keeper can change it as long as the card is open. They can also set the modifier buttons on their own melee and ranged attacks (the dice slider stays with the Keeper)."
       }
     }
   }
