@@ -434,6 +434,33 @@ Hooks.once("ready", () => {
     return true;
   };
 
+  // Spell and book cards: the item's image and name as a title. CoC7 doesn't store the item on the
+  // message, so it is found by its name among the speaker's spells and books.
+  const addItemTitle = (el, message, load) => {
+    const actor = ChatMessage.getSpeakerActor(message.speaker);
+    if (!actor) return;
+    const flavor = (message.flavor ?? "").trim();
+    // the Sanity card of a Mythos tome may name the book in its content only
+    const text = load?.as === "CoC7SanCheckCard" ? `${flavor} ${message.content}` : flavor;
+    const item = actor.items.find((i) => i.type === "spell" && i.name === flavor)
+      ?? actor.items.find((i) => i.type === "book" && text.includes(i.name));
+    const target = el.querySelector(".flavor-text") ?? el.querySelector(".message-content");
+    if (!item || !target) return;
+
+    const head = document.createElement("div");
+    head.className = "cc-item-head";
+    const img = document.createElement("img");
+    img.src = item.img;
+    img.alt = "";
+    const name = document.createElement("span");
+    name.textContent = item.name;
+    head.append(img, name);
+    // a spell card's flavor is nothing but the name; book cards keep their sentence below the title
+    if (item.type === "spell") target.matches(".flavor-text") ? target.replaceChildren(head) : target.prepend(head);
+    else target.prepend(head);
+    el.classList.add("cc-item-card");
+  };
+
   // --- Ranged attack card (CoC7ChatCombatRanged) ---
   // The system's own buttons and slider stay in the DOM: the new controls only click / drive them,
   // so all rules and updates are still handled by CoC7.
@@ -1761,6 +1788,7 @@ Hooks.once("ready", () => {
     }
 
     applyPortraits(el);
+    addItemTitle(el, message, load);
     // CoC7 only listens to a button if its parent names an actor this user owns (set after all moves)
     el.querySelectorAll("button[data-cc-restored]").forEach((b) => {
       b.parentElement.dataset.actorUuid = load.actorUuid ?? load.attackerUuid;
