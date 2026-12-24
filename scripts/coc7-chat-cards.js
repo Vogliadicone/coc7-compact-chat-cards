@@ -10,6 +10,15 @@ const redrawChat = async () => {
 };
 
 Hooks.once("init", () => {
+  game.settings.register(MODULE_ID, "rightClickRoll", {
+    name: "COC7CCC.settings.rightClickRoll.name",
+    hint: "COC7CCC.settings.rightClickRoll.hint",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: false,
+    requiresReload: true
+  });
   game.settings.register(MODULE_ID, "playerEmpowerment", {
     name: "COC7CCC.settings.empowerment.name",
     hint: "COC7CCC.settings.empowerment.hint",
@@ -182,7 +191,67 @@ function setupPlayerCombinedRolls() {
 
 // Everything starts on "ready": the card hooks then run after the hooks of the CoC7 system,
 // and the canvas (token names and images) is available.
+// Right-click quick roll (world setting). CoC7 rolls at Regular difficulty on Shift + left click and opens
+// the opposed check on right click. The click is handed to CoC7's own handlers with Shift switched:
+// right click = immediate roll, Shift + right click = opposed check with options.
+const QUICK_ROLL = ".skill-name.rollable, .characteristic-name.rollable, .attribute-name.rollable";
+const quickRollSheets = new WeakSet();
+
+const onQuickRoll = (ev) => {
+  // only real right clicks; Ctrl / Alt combinations keep their CoC7 behaviour
+  if (!ev.isTrusted || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+  const target = ev.target.closest?.(QUICK_ROLL);
+  // a skill flagged for development and the damage bonus do something else on left click
+  if (!target || target.classList.contains("flagged4dev")) return;
+  if (target.closest(".attribute")?.dataset.attrib === "db") return;
+  ev.preventDefault();
+  ev.stopImmediatePropagation();
+  const Click = target.ownerDocument.defaultView.MouseEvent;   // the sheet may be in its own window
+  target.dispatchEvent(new Click(ev.shiftKey ? "contextmenu" : "click",
+    { bubbles: true, cancelable: true, shiftKey: !ev.shiftKey, detail: 1 }));
+};
+
+// CoC7's sheet tooltips list the mouse buttons: swap them, using CoC7's own translated key names
+function rewriteRollTooltips() {
+  const read = (key) => foundry.utils.getProperty(game.i18n.translations, `CoC7.${key}`)
+    ?? foundry.utils.getProperty(game.i18n._fallback, `CoC7.${key}`);
+  const parse = (html) => {
+    const box = document.createElement("div");
+    box.innerHTML = html ?? "";
+    return box;
+  };
+  const keyOf = (box, list, item) => box.querySelectorAll("ul")[list]?.children[item]?.querySelector("strong");
+  const rightClick = keyOf(parse(read("ToolTipSkill")), 1, 0)?.innerHTML;
+
+  // tooltip: position of "Shift + left click: immediate roll" in the first list
+  for (const [key, index] of Object.entries({ ToolTipSkill: 1, ToolTipCombat: 1, ToolTipSanity: 2, ToolTipBasic: 1 })) {
+    const box = parse(read(key));
+    const immediate = keyOf(box, 0, index);
+    if (!immediate || !rightClick) continue;   // unexpected text: leave it as it is
+    immediate.innerHTML = rightClick;
+    const opposed = keyOf(box, 1, 0);
+    const opposedNow = keyOf(box, 1, 1);
+    if (opposed && opposedNow) {
+      opposed.innerHTML = opposedNow.innerHTML;
+      opposedNow.closest("li").remove();   // the immediate opposed check is no longer on the mouse
+    }
+    foundry.utils.setProperty(game.i18n.translations, `CoC7.${key}`, box.innerHTML);
+  }
+}
+
+function setupQuickRoll() {
+  if (!game.settings.get(MODULE_ID, "rightClickRoll")) return;
+  rewriteRollTooltips();
+  // on the sheet itself (not on the document), so that detached windows work too
+  Hooks.on("renderActorSheetV2", (app, element) => {
+    if (quickRollSheets.has(element)) return;
+    quickRollSheets.add(element);
+    element.addEventListener("contextmenu", onQuickRoll, { capture: true });
+  });
+}
+
 Hooks.once("ready", () => {
+  setupQuickRoll();
   setupPlayerCombinedRolls();
   setupPlayerSlider();
 

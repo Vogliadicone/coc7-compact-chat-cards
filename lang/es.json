@@ -38,6 +38,10 @@
       "empowerment": {
         "name": "Autonomía de los jugadores",
         "hint": "Los jugadores pueden hacer tiradas combinadas sin un Guardián conectado y elegir antes de tirar si basta con una tirada con éxito o deben tenerlo todas. El Guardián puede cambiarlo mientras la carta siga abierta. También pueden usar los botones de modificadores en sus propios ataques cuerpo a cuerpo y a distancia y, mientras haya un Guardián conectado, el control deslizante de dados en sus propias cartas de combate."
+      },
+      "rightClickRoll": {
+        "name": "Tirada inmediata con clic derecho",
+        "hint": "Al hacer clic derecho en un atributo, una característica o una habilidad de la hoja se tira de inmediato con dificultad normal. Mayús + clic derecho abre la tirada enfrentada con opciones. Las ayudas emergentes de las hojas se adaptan."
       }
     }
   }

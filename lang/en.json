@@ -38,6 +38,10 @@
       "empowerment": {
         "name": "Player empowerment",
         "hint": "Players can make combined rolls without a connected Keeper and choose 'Any' or 'All' before rolling. The Keeper can change it as long as the card is open. They can also set the modifier buttons on their own melee and ranged attacks, and use the dice slider on their own combat cards while a Keeper is connected."
+      },
+      "rightClickRoll": {
+        "name": "Immediate roll on right click",
+        "hint": "Right-clicking an attribute, characteristic or skill on a sheet immediately rolls at Regular difficulty. Shift + right click opens the opposed check with options instead. The sheet tooltips are changed to match."
       }
     }
   }

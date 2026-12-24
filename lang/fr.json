@@ -38,6 +38,10 @@
       "empowerment": {
         "name": "Autonomie des joueurs",
         "hint": "Les joueurs peuvent effectuer des jets combinés sans Gardien connecté et choisir avant de lancer les dés si un seul jet ou tous les jets doivent réussir. Le Gardien peut modifier ce choix tant que la carte est ouverte. Ils peuvent aussi utiliser les boutons de modificateurs sur leurs propres attaques au corps à corps et à distance et, tant qu’un Gardien est connecté, le curseur de dés sur leurs propres cartes de combat."
+      },
+      "rightClickRoll": {
+        "name": "Jet immédiat au clic droit",
+        "hint": "Un clic droit sur un attribut, une caractéristique ou une compétence de la fiche lance immédiatement un jet en difficulté normale. Maj + clic droit ouvre le jet opposé avec options. Les infobulles des fiches sont adaptées."
       }
     }
   }
