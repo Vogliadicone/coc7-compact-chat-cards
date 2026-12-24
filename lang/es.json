@@ -1,0 +1,44 @@
+{
+  "COC7CCC": {
+    "attacker": "Atacante",
+    "noneSelected": "Ninguno seleccionado",
+    "range": "Alcance",
+    "rollAttack": "Tirar ataque",
+    "roll": "Tirar",
+    "shoot": "Disparar",
+    "big": "Grande",
+    "small": "Pequeño",
+    "surprised": "Sorprendido",
+    "underCover": "A cubierto",
+    "inMelee": "En cuerpo a cuerpo",
+    "fast": "Rápido",
+    "inDark": "A oscuras",
+    "offHand": "Mano torpe",
+    "reloading": "Recargando un disparo",
+    "pointBlank": "A bocajarro",
+    "base": "Base",
+    "long": "Largo",
+    "extreme": "Extremo",
+    "outOfRange": "Fuera de alcance",
+    "combatResponse": "Respuesta en combate",
+    "damage": "Daño",
+    "opposedRoll": "Tirada enfrentada",
+    "opposedCheck": "Tirada enfrentada",
+    "combinedRoll": "Tirada combinada",
+    "waitingOnGM": "Esperando al Guardián",
+    "anyRule": "Basta con que una tirada tenga éxito",
+    "allRule": "Todas las tiradas deben tener éxito",
+    "noTargetDamage": "Ningún objetivo seleccionado: no se aplica daño",
+    "outOfAmmoShot": "Sin munición: este disparo no hace daño",
+    "outOfAmmoReload": "Sin munición: selecciona «Recargando un disparo» o recarga el arma",
+    "changeOptions": "Cambia las opciones de arriba para llegar a este valor",
+    "switchOffOutnumbered": "Desactiva «Superado en número» / «Sorprendido» para bajar más",
+    "raised": "(aumentada: {count} dados de penalización)",
+    "settings": {
+      "empowerment": {
+        "name": "Autonomía de los jugadores",
+        "hint": "Los jugadores pueden hacer tiradas combinadas sin un Guardián conectado y elegir antes de tirar si basta con una tirada con éxito o deben tenerlo todas. El Guardián puede cambiarlo mientras la carta siga abierta. También pueden usar los botones de modificadores en sus propios ataques cuerpo a cuerpo y a distancia y, mientras haya un Guardián conectado, el control deslizante de dados en sus propias cartas de combate."
+      }
+    }
+  }
+}

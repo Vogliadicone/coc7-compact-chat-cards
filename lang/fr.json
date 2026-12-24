@@ -1,0 +1,44 @@
+{
+  "COC7CCC": {
+    "attacker": "Attaquant",
+    "noneSelected": "Aucune sélection",
+    "range": "Portée",
+    "rollAttack": "Lancer l’attaque",
+    "roll": "Lancer",
+    "shoot": "Tirer",
+    "big": "Grande",
+    "small": "Petite",
+    "surprised": "Surpris",
+    "underCover": "À couvert",
+    "inMelee": "En mêlée",
+    "fast": "Rapide",
+    "inDark": "Dans le noir",
+    "offHand": "Main non dominante",
+    "reloading": "Recharger un coup",
+    "pointBlank": "Bout portant",
+    "base": "Base",
+    "long": "Longue",
+    "extreme": "Extrême",
+    "outOfRange": "Hors de portée",
+    "combatResponse": "Réaction au combat",
+    "damage": "Dommages",
+    "opposedRoll": "Jet opposé",
+    "opposedCheck": "Jet opposé",
+    "combinedRoll": "Jet combiné",
+    "waitingOnGM": "En attente du Gardien",
+    "anyRule": "Au moins un jet doit réussir",
+    "allRule": "Tous les jets doivent réussir",
+    "noTargetDamage": "Aucune cible sélectionnée : aucun dommage n’est appliqué",
+    "outOfAmmoShot": "Plus de munitions : ce tir n’inflige aucun dommage",
+    "outOfAmmoReload": "Plus de munitions : sélectionnez « Recharger un coup » ou rechargez l’arme",
+    "changeOptions": "Modifiez les options ci-dessus pour atteindre cette valeur",
+    "switchOffOutnumbered": "Désactivez « En sous-nombre » / « Surpris » pour descendre plus bas",
+    "raised": "(relevée : {count} dés malus)",
+    "settings": {
+      "empowerment": {
+        "name": "Autonomie des joueurs",
+        "hint": "Les joueurs peuvent effectuer des jets combinés sans Gardien connecté et choisir avant de lancer les dés si un seul jet ou tous les jets doivent réussir. Le Gardien peut modifier ce choix tant que la carte est ouverte. Ils peuvent aussi utiliser les boutons de modificateurs sur leurs propres attaques au corps à corps et à distance et, tant qu’un Gardien est connecté, le curseur de dés sur leurs propres cartes de combat."
+      }
+    }
+  }
+}
