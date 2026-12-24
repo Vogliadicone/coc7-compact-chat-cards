@@ -21,8 +21,8 @@ The module follows two settings of the CoC7 system. Please check them after inst
 
 The module itself has two settings (**Game Settings → CoC7 Compact Chat Cards**):
 
-- **Player empowerment** (default: disabled): when this option is enabled, players can make combined rolls without a connected GM and choose ‘Any’ or ‘All’ before rolling. They can also set the modifiers on their own melee and ranged attacks. While a GM is connected, they can also use the dice slider on their own combat cards (attack and response). ‘Automatic success’ stays with the GM.
 - **Immediate roll on right click** (default: disabled): when this option is enabled, a right click on an attribute, characteristic or skill on a sheet immediately rolls at Regular difficulty. Shift + right click opens the opposed check with options. The sheet tooltips are changed to match.
+- **Player empowerment** (default: disabled): when this option is enabled, players can make combined rolls without a connected GM and choose ‘Any’ or ‘All’ before rolling. They can also set the modifiers on their own melee and ranged attacks. While a GM is connected, they can also use the dice slider on their own combat cards (attack and response). ‘Automatic success’ stays with the GM.
 
 ## Requirements
 
