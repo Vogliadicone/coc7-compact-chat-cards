@@ -27,7 +27,7 @@ The module itself has just one setting (**Game Settings → CoC7 Compact Chat Ca
 
 - Foundry VTT 14+ (tested with 14.371)
 - Call of Cthulhu 7th Edition system 9.2+ (tested with 9.2)
-- English or German interface (The module has only been tested in English. German should also work, since the chat cards are read through CoC7’s translation keys and German labels are included.)
+- English, German, Spanish or French interface (The module has only been tested in English. The other languages should also work, since the chat cards are read through CoC7’s translation keys and labels for them are included.)
 
 ## Installation
 
