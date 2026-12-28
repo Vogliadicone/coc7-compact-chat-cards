@@ -46,7 +46,7 @@ Hooks.once("init", () => {
     hint: "COC7CCC.settings.headerColor.hint",
     scope: "world",
     config: true,
-    type: new foundry.data.fields.ColorField({ required: true, nullable: false, initial: "#000000" }),
+    type: new foundry.data.fields.ColorField({ required: true, nullable: false, initial: "#707070" }),
     onChange: redrawChat
   });
 });
