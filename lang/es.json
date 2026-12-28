@@ -42,6 +42,16 @@
       "rightClickRoll": {
         "name": "Tirada inmediata con clic derecho",
         "hint": "Al hacer clic derecho en un atributo, una característica o una habilidad de la hoja se tira de inmediato con dificultad normal. Mayús + clic derecho abre la tirada enfrentada con opciones. Las ayudas emergentes de las hojas se adaptan."
+      },
+      "headerColorMode": {
+        "name": "Colores de los encabezados",
+        "hint": "Colorea los encabezados de las tarjetas del chat con el color de cada usuario o todos con un solo color.",
+        "user": "Colores de usuario",
+        "single": "Un color para todos"
+      },
+      "headerColor": {
+        "name": "Color único de encabezado",
+        "hint": "Se usa cuando «Colores de los encabezados» está en «Un color para todos»."
       }
     }
   }

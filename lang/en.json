@@ -42,6 +42,16 @@
       "rightClickRoll": {
         "name": "Immediate roll on right click",
         "hint": "Right-clicking an attribute, characteristic or skill on a sheet immediately rolls at Regular difficulty. Shift + right click opens the opposed check with options instead. The sheet tooltips are changed to match."
+      },
+      "headerColorMode": {
+        "name": "Header colors",
+        "hint": "Color the chat card headers with each user's color, or all of them in one color.",
+        "user": "User colors",
+        "single": "One color for all"
+      },
+      "headerColor": {
+        "name": "Single header color",
+        "hint": "Used when 'Header colors' is set to 'One color for all'."
       }
     }
   }

@@ -42,6 +42,16 @@
       "rightClickRoll": {
         "name": "Jet immédiat au clic droit",
         "hint": "Un clic droit sur un attribut, une caractéristique ou une compétence de la fiche lance immédiatement un jet en difficulté normale. Maj + clic droit ouvre le jet opposé avec options. Les infobulles des fiches sont adaptées."
+      },
+      "headerColorMode": {
+        "name": "Couleurs des en-têtes",
+        "hint": "Colore les en-têtes des cartes de discussion avec la couleur de chaque utilisateur, ou tous d’une seule couleur.",
+        "user": "Couleurs des utilisateurs",
+        "single": "Une couleur pour tous"
+      },
+      "headerColor": {
+        "name": "Couleur unique des en-têtes",
+        "hint": "Utilisée lorsque « Couleurs des en-têtes » est réglé sur « Une couleur pour tous »."
       }
     }
   }

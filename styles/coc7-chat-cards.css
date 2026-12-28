@@ -80,7 +80,7 @@
   margin: 0;
   padding: 3px 8px;
   min-height: 40px;
-  background: var(--cc-color);
+  background: var(--cc-head-color, var(--cc-color));
   color: #fff;
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
   border-bottom: 1px solid rgba(0, 0, 0, 0.4);

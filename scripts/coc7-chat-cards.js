@@ -28,7 +28,35 @@ Hooks.once("init", () => {
     default: false,
     onChange: redrawChat
   });
+  game.settings.register(MODULE_ID, "headerColorMode", {
+    name: "COC7CCC.settings.headerColorMode.name",
+    hint: "COC7CCC.settings.headerColorMode.hint",
+    scope: "world",
+    config: true,
+    type: String,
+    choices: {
+      user: "COC7CCC.settings.headerColorMode.user",
+      single: "COC7CCC.settings.headerColorMode.single"
+    },
+    default: "user",
+    onChange: redrawChat
+  });
+  game.settings.register(MODULE_ID, "headerColor", {
+    name: "COC7CCC.settings.headerColor.name",
+    hint: "COC7CCC.settings.headerColor.hint",
+    scope: "world",
+    config: true,
+    type: new foundry.data.fields.ColorField({ required: true, nullable: false, initial: "#000000" }),
+    onChange: redrawChat
+  });
 });
+
+// The Keeper's single header color, or null when headers use the user colors
+const singleHeaderColor = () => {
+  if (game.settings.get(MODULE_ID, "headerColorMode") !== "single") return null;
+  const color = game.settings.get(MODULE_ID, "headerColor");
+  return color?.css ?? String(color);
+};
 
 // CoC7's world setting "Use token image": on = token images in the chat cards, off = actor images
 const useTokenImage = () => !!game.settings.get("CoC7", "useToken");
@@ -1726,13 +1754,15 @@ Hooks.once("ready", () => {
     // Absolute URL: a relative path inside a CSS variable is resolved against the stylesheet's folder
     if (img) el.style.setProperty("--cc-img", `url(${JSON.stringify(new URL(img, document.baseURI).href)})`);
     if (author?.name) el.style.setProperty("--cc-player", JSON.stringify(author.name));
-    if (author?.color) {
-      const css = author.color.css ?? String(author.color);
-      el.style.setProperty("--cc-color", css);
-      // Light player color -> dark header text
-      const lum = luminance(css);
-      el.classList.toggle("cc-light-header", lum !== null && lum > 0.4);
-    }
+    const userColor = author?.color ? author.color.css ?? String(author.color) : null;
+    if (userColor) el.style.setProperty("--cc-color", userColor);
+    // The Keeper's single color replaces the user color in the header only
+    const headerColor = singleHeaderColor();
+    if (headerColor) el.style.setProperty("--cc-head-color", headerColor);
+    else el.style.removeProperty("--cc-head-color");
+    // Light header color -> dark header text
+    const lum = luminance(headerColor ?? userColor);
+    el.classList.toggle("cc-light-header", lum !== null && lum > 0.4);
     el.classList.add("cc-card");
     // Opposed cards show the portraits in the body, so no avatar in the header
     el.classList.toggle("cc-has-img", !!img && !first);

@@ -42,6 +42,16 @@
       "rightClickRoll": {
         "name": "Sofortprobe mit Rechtsklick",
         "hint": "Ein Rechtsklick auf ein Attribut, eine Eigenschaft oder eine Fertigkeit auf dem Bogen würfelt sofort auf regulärer Schwierigkeit. Umschalt + Rechtsklick öffnet stattdessen das Kräftemessen mit Optionen. Die Tooltips der Bögen werden entsprechend angepasst."
+      },
+      "headerColorMode": {
+        "name": "Farben der Kopfzeilen",
+        "hint": "Die Kopfzeilen der Chat-Karten in der jeweiligen Benutzerfarbe oder alle in einer Farbe.",
+        "user": "Benutzerfarben",
+        "single": "Eine Farbe für alle"
+      },
+      "headerColor": {
+        "name": "Einheitliche Kopfzeilenfarbe",
+        "hint": "Wird verwendet, wenn „Farben der Kopfzeilen“ auf „Eine Farbe für alle“ steht."
       }
     }
   }
