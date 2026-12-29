@@ -530,6 +530,12 @@
   border-radius: 5px;
 }
 
+/* An earlier result on the same card (Sanity card after the INT check): no color */
+.chat-message.cc-card .cc-old-result .cc-res-label {
+  background: rgba(0, 0, 0, 0.07);
+  color: #222;
+}
+
 .chat-message.cc-card .cc-res-num {
   background: rgba(0, 0, 0, 0.07);
   color: #222;

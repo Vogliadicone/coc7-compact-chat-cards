@@ -1843,6 +1843,12 @@ Hooks.once("ready", () => {
       }
     }
 
+    // --- Sanity card: one colored result only. Once the INT check is there, the SAN result turns neutral ---
+    if (load?.as === "CoC7SanCheckCard") {
+      const rolls = [...el.querySelectorAll(".message-content .dice-roll.no-dice-formula")];
+      rolls.forEach((r, i) => r.classList.toggle("cc-old-result", i < rolls.length - 1));
+    }
+
     // --- Combined roll: overall "Success" / "Failure" box ---
     // Some views get no (or an empty) overall result from the system: work it out from the single rolls and
     // the rule of the card (any / all rolls must succeed).
