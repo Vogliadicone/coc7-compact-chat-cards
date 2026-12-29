@@ -3,6 +3,20 @@
    (works together with the JavaScript for click + button text)
    ========================================================== */
 
+/* --- Dice colors: the one place for the roll dialog AND the chat cards --- */
+.bonus-penalty-box, .cc-dice-box {
+  --cc-dice-bg: linear-gradient(90deg,
+    rgba(176, 86, 64, 0.55) 0%, rgba(176, 86, 64, 0.12) 32%,
+    rgba(0, 0, 0, 0.04) 50%,
+    rgba(120, 190, 70, 0.15) 68%, rgba(120, 190, 70, 0.55) 100%);
+}
+/* --cc-die = color of a value: chat column/thumb and dialog slider (data-v), dialog dice (class) */
+:is(.cc-dice-col, .cc-dice-thumb, .bonus-penalty-box)[data-v="-2"], .bonus-penalty-box .double-penalty { --cc-die: #8a2a14; }
+:is(.cc-dice-col, .cc-dice-thumb, .bonus-penalty-box)[data-v="-1"], .bonus-penalty-box .penalty { --cc-die: #d9502a; }
+:is(.cc-dice-col, .cc-dice-thumb, .bonus-penalty-box)[data-v="0"], .bonus-penalty-box .normal-roll { --cc-die: #888; }
+:is(.cc-dice-col, .cc-dice-thumb, .bonus-penalty-box)[data-v="1"], .bonus-penalty-box .bonus { --cc-die: #5a9a2b; }
+:is(.cc-dice-col, .cc-dice-thumb, .bonus-penalty-box)[data-v="2"], .bonus-penalty-box .double-bonus { --cc-die: #3d6b14; }
+
 /* --- 1. Less whitespace left of the controls --- */
 .dialog-form:has(.bonus-penalty-selector) .form-group > label.flex-single {
   flex: 0 0 8em;
@@ -24,15 +38,70 @@
   text-align: center;
 }
 
-/* --- 4. Slider: its 5 stops sit under the column centers --- */
-.bonus-penalty-box input[type="range"] {
+/* --- 4. Box and slider: same look as the dice box on the chat cards --- */
+.dialog-form .bonus-penalty-box {
+  background: var(--cc-dice-bg), #dedad0;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 5px;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+  text-shadow: none;
+  color: #222;
+}
+.dialog-form .bonus-penalty-box .bonus-penalty-labels span { color: #222; font-weight: 700; }
+.dialog-form .bonus-penalty-box .bonus-penalty-labels i { color: var(--cc-die); text-shadow: none; }
+
+/* 18px thumb: the 5 stops sit exactly under the column centers */
+.dialog-form .bonus-penalty-box input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
   display: block;
   box-sizing: content-box;
-  width: calc(80% - var(--thumb));
-  margin-left: calc(10% + var(--thumb) / 2);
-  margin-right: 0;
-  cursor: default;
+  width: calc(80% + 18px);
+  height: 18px;
+  margin: 8px 0 8px calc(10% - 9px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
 }
+.dialog-form .bonus-penalty-box input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border: 0;
+  border-radius: 3px;
+  background: #444;
+  box-shadow: none;
+}
+.dialog-form .bonus-penalty-box input[type="range"]::-moz-range-track {
+  height: 5px;
+  border: 0;
+  border-radius: 3px;
+  background: #444;
+}
+.dialog-form .bonus-penalty-box input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin-top: -6.5px;
+  background: #222;
+  border: 2px solid var(--cc-die, #888);
+  border-radius: 5px;
+  box-shadow: none;
+}
+.dialog-form .bonus-penalty-box input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  background: #222;
+  border: 2px solid var(--cc-die, #888);
+  border-radius: 5px;
+  box-shadow: none;
+}
+/* Keyboard focus stays visible */
+.dialog-form .bonus-penalty-box input[type="range"]:focus-visible { outline: 1px dashed #444; outline-offset: 2px; }
 
 /* --- 5. Roll button: centered content --- */
 .dialog-form .form-footer button[data-action="ok"] {
@@ -666,10 +735,7 @@
   border: 1px solid rgba(0, 0, 0, 0.35);
   border-radius: 5px;
   cursor: pointer;
-  background: linear-gradient(90deg,
-    rgba(176, 86, 64, 0.55) 0%, rgba(176, 86, 64, 0.12) 32%,
-    rgba(0, 0, 0, 0.04) 50%,
-    rgba(120, 190, 70, 0.15) 68%, rgba(120, 190, 70, 0.55) 100%);
+  background: var(--cc-dice-bg);
 }
 .chat-message.cc-card .cc-dice-row { display: flex; }
 .chat-message.cc-card .cc-dice-col {
@@ -686,11 +752,7 @@
 .chat-message.cc-card .cc-dice { display: flex; gap: 2px; font-size: 0.95em; line-height: 1.1; }
 .chat-message.cc-card .cc-dice-num { font-weight: 700; line-height: 1.2; color: #222; }
 
-.chat-message.cc-card .cc-dice-col[data-v="-2"] .cc-dice { color: #8a2a14; }
-.chat-message.cc-card .cc-dice-col[data-v="-1"] .cc-dice { color: #d9502a; }
-.chat-message.cc-card .cc-dice-col[data-v="0"]  .cc-dice { color: #888; }
-.chat-message.cc-card .cc-dice-col[data-v="1"]  .cc-dice { color: #5a9a2b; }
-.chat-message.cc-card .cc-dice-col[data-v="2"]  .cc-dice { color: #3d6b14; }
+.chat-message.cc-card .cc-dice-col .cc-dice { color: var(--cc-die); }
 
 /* Selected column: stronger number (no box) */
 .chat-message.cc-card .cc-dice-col.cc-on .cc-dice-num {
@@ -727,11 +789,7 @@
   border-radius: 5px;
 }
 /* Thumb outline in the color of the dice of its value */
-.chat-message.cc-card .cc-dice-thumb[data-v="-2"] { border-color: #8a2a14; }
-.chat-message.cc-card .cc-dice-thumb[data-v="-1"] { border-color: #d9502a; }
-.chat-message.cc-card .cc-dice-thumb[data-v="0"]  { border-color: #888; }
-.chat-message.cc-card .cc-dice-thumb[data-v="1"]  { border-color: #5a9a2b; }
-.chat-message.cc-card .cc-dice-thumb[data-v="2"]  { border-color: #3d6b14; }
+.chat-message.cc-card .cc-dice-thumb[data-v] { border-color: var(--cc-die); }
 
 /* Native slider stays in the DOM (the system needs its events), but hidden */
 .chat-message.cc-card .cc-dice-box input[type="range"] {

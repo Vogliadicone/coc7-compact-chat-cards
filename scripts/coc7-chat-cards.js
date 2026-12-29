@@ -296,6 +296,9 @@ Hooks.once("ready", () => {
 
   function updateButton(form) {
     const input = form?.querySelector("input[name='poolModifier']");
+    // The CSS colors the slider by this value
+    const box = input?.closest(".bonus-penalty-box");
+    if (box) box.dataset.v = input.value;
     const btn = form?.querySelector("button[data-action='ok']");
     if (!input || !btn) return;
 
